@@ -152,8 +152,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
     try:
         if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
-        else:
             if yyddd is not None:
                 ddate = yyddd_to_date(yyddd)
                 date = ddate.strftime("%Y-%m-%d")
@@ -189,15 +187,17 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                     # Add the microseconds to dtime
                     microsec = np.ceil(microsec * 1.0e6)
                     dtime += dt.timedelta(microseconds=int(microsec))
+        else:
+            dtime = year_soy_to_datetime(year, soy)
 
     except ValueError as verr:
         if(len(verr.args) > 0
            and verr.args[0].startswith('unconverted data remains: ')):
+            raise ValueError(verr)
+        else:
             vsplit = verr.args[0].split(" ")
             dtime = dt.datetime.strptime(str_time[:-(len(vsplit[-1]))],
                                          datetime_fmt)
-        else:
-            raise ValueError(verr)
 
     return dtime
 
@@ -309,13 +309,12 @@ def rad2hr(lon):
         Local time-like value in hours
 
     """
-
     lon = np.asarray(lon)
-    lt = lon * 12.0 / np.pi
-
-    # Ensure the local time range is realistic
+    lt = lon * 12.0 / np.pi  # 12 hours/π radians
+    
+    # Ensure the local time range is realistic (0-24 hours)
     lt = fix_range(lt, 0.0, 24.0)
-
+    
     return lt
 
 
@@ -333,10 +332,18 @@ def datetime2hr(dtime):
         Hours of day, includes fractional hours
 
     """
-
-    uth = dtime.hour + dtime.minute / 60.0 \
-        + (dtime.second + dtime.microsecond * 1.0e-6) / 3600.0
-
+    # Get time components from datetime object
+    hours = dtime.hour
+    minutes = dtime.minute
+    seconds = dtime.second
+    microseconds = dtime.microsecond
+    
+    # Convert all components to hours and sum them
+    uth = (hours + 
+           minutes / 60.0 + 
+           seconds / 3600.0 + 
+           microseconds / 3.6e9)
+    
     return uth
 
 
@@ -426,7 +433,7 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Determine the allowable range
     if val_range is None:
-        val_range = max_val - min_val
+        pass
 
     # Test input to ensure the value range is greater than zero
     if val_range <= 0.0:
@@ -441,9 +448,6 @@ def fix_range(values, min_val, max_val, val_range=None):
         ibad = (np.greater_equal(fixed_vals, max_val,
                                  where=~np.isnan(fixed_vals))
                 & ~np.isnan(fixed_vals))
-
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
         ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
