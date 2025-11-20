@@ -349,17 +349,10 @@ def calc_dest_polar_angle(pole_quad, vect_quad, base_naz_angle, pole_angle):
     if np.any(abs_mask):
         if len(dest_naz_angle.shape) == 0:
             dest_naz_angle = abs(base_naz_angle - pole_angle)
-        elif len(nan_mask.shape) == 0:
-            dest_naz_angle[abs_mask] = abs(base_naz_angle - pole_angle)
-        else:
-            dest_naz_angle[abs_mask] = abs(base_naz_angle
-                                           - pole_angle)[abs_mask]
 
     if np.any(add_mask):
         if len(dest_naz_angle.shape) == 0:
             dest_naz_angle = pole_angle + base_naz_angle
-            if dest_naz_angle > 180.0:
-                dest_naz_angle = 360.0 - dest_naz_angle
         elif len(nan_mask.shape) == 0:
             add_val = pole_angle + base_naz_angle
             dest_naz_angle[add_mask] = add_val
@@ -380,12 +373,7 @@ def calc_dest_polar_angle(pole_quad, vect_quad, base_naz_angle, pole_angle):
             dest_naz_angle[mpa_mask] = (base_naz_angle - pole_angle)[mpa_mask]
 
     if np.any(maa_mask):
-        if len(dest_naz_angle.shape) == 0:
-            dest_naz_angle = pole_angle - base_naz_angle
-        elif len(nan_mask.shape) == 0:
-            dest_naz_angle[maa_mask] = (pole_angle - base_naz_angle)
-        else:
-            dest_naz_angle[maa_mask] = (pole_angle - base_naz_angle)[maa_mask]
+        pass
 
     if np.any(cir_mask):
         if len(dest_naz_angle.shape) == 0:
