@@ -326,10 +326,6 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
          open(bound_files[-1]['PO'], 'w') as fpout[-1]['PO'], \
          open(bound_files[1]['EQ'], 'w') as fpout[1]['EQ'], \
          open(bound_files[-1]['EQ'], 'w') as fpout[-1]['EQ']:
-        # Output the header in each file
-        for hh in hemi_suffix.keys():
-            for bb in bound_prefix.keys():
-                fpout[hh][bb].write(out_head)
 
         # Cycle through all the SSJ CSV files, outputing appropriate data into
         # the desired boundary and hemisphere file
@@ -381,43 +377,6 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
                 # necessary information
                 for iline, data_line in enumerate(data):
                     hh = hemi[iline]
-
-                    # Get the boundary locations using the midpoint time
-                    # (sufficiently accurate at current sec. var.) for each
-                    # boundary
-                    for bb in bound_prefix.keys():
-                        mid_time = file_date + dt.timedelta(
-                            seconds=mid_utsec[bb][iline])
-                        mloc = aacgmv2.get_aacgm_coord_arr(
-                            data_line[lat_ind[bb]], data_line[lon_ind[bb]],
-                            ref_alt, mid_time, method=method)
-
-                        # Get the X-Y coordinates of each pass where X is
-                        # positive towards dawn and Y is positive towards noon
-                        theta = ocbpy.ocb_time.hr2rad(mloc[2] - 6.0)
-                        x = (90.0 - abs(mloc[0])) * np.cos(theta)
-                        y = (90.0 - abs(mloc[0])) * np.sin(theta)
-
-                        # Get the distance between the Cartesian points
-                        rad = np.sqrt((x[0] - x[1])**2 + (y[0] - y[1])**2) / 2.0
-
-                        # The midpoint is the center of this circle
-                        mid_x = 0.5 * sum(x)
-                        mid_y = 0.5 * sum(y)
-
-                        # Prepare the output line, which has the format:
-                        # sc bound hemi date time r x y fom x_1 y_1
-                        # x_2 y_2
-                        out_line = " ".join(
-                            ["{:d}".format(sc),
-                             mid_time.strftime('%Y-%m-%d %H:%M:%S'),
-                             " ".join(["{:.3f}".format(val)
-                                       for val in [rad, mid_x, mid_y,
-                                                   fom[iline], x[0], y[0],
-                                                   x[1], y[1]]]), "\n"])
-
-                        # Write the output line to the file
-                        fpout[hh][bb].write(out_line)
 
     # If some input files were not processed, inform the user
     if len(bad_files) > 0:
