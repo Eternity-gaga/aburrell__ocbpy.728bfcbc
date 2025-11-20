@@ -257,7 +257,7 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
+    if max_deg + min_deg < 360.0:
         min_deg = max_deg - 360.0
         ocbpy.logger.warning(
             "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
