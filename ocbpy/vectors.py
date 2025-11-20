@@ -515,7 +515,7 @@ def calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
 
 
 def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
-                  pole_lt, pole_lat, pole_angle, pole_quad):
+    pole_lt, pole_lat, pole_angle, pole_quad):
     """Adjust a vector from one coordinate system to another.
 
     Parameters
@@ -558,153 +558,23 @@ def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
         latitude
 
     """
-    # Ensure the input is array-like
-    vect_lt = np.asarray(vect_lt)
-    vect_lat = np.asarray(vect_lat)
-    vect_n = np.asarray(vect_n)
-    vect_e = np.asarray(vect_e)
-    vect_z = np.asarray(vect_z)
-    vect_quad = np.asarray(vect_quad)
-    pole_lt = np.asarray(pole_lt)
-    pole_lat = np.asarray(pole_lat)
-    pole_angle = np.asarray(pole_angle)
-    pole_quad = np.asarray(pole_quad)
-
-    # Initialize the output, ensuring it is the same shape
-    out_shape = (vect_lt + vect_lat + vect_n + vect_e + vect_z + vect_quad
-                 + pole_lt + pole_lat + pole_angle + pole_quad).shape
-    dest_n = np.full(shape=out_shape, fill_value=np.nan)
-    dest_e = np.full(shape=out_shape, fill_value=np.nan)
-    dest_z = np.full(shape=out_shape, fill_value=np.nan)
-
-    # Determine the special case assignments
-    zero_mask = (vect_n == 0.0) & (vect_e == 0.0)
-    ns_mask = (pole_angle == 0.0) | (pole_angle == 180.0)
-    norm_mask = ~(zero_mask + ns_mask)
-
-    # There's nothing to adjust if there is no magnitude
-    if np.any(zero_mask):
-        if len(out_shape) == 0:
-            dest_n = 0.0
-            dest_e = 0.0
-            dest_z = 0.0
-        else:
-            dest_n[zero_mask] = 0.0
-            dest_e[zero_mask] = 0.0
-            dest_z[zero_mask] = 0.0
-
-    # The measurement is aligned with the base and destination poles
-    if np.any(ns_mask):
-        if len(out_shape) == 0:
-            dest_n = float(vect_n)
-            dest_e = float(vect_e)
-            dest_z = float(vect_z)
-        else:
-            if len(vect_n.shape) == 0:
-                dest_n[ns_mask] = vect_n
-            else:
-                dest_n[ns_mask] = vect_n[ns_mask]
-
-            if len(vect_e.shape) == 0:
-                dest_e[ns_mask] = vect_e
-            else:
-                dest_e[ns_mask] = vect_e[ns_mask]
-
-            if len(vect_z.shape) == 0:
-                dest_z[ns_mask] = vect_z
-            else:
-                dest_z[ns_mask] = vect_z[ns_mask]
-
-        # Determine if the measurement is on or between the poles. This does
-        # not affect the vertical direction
-        sign_mask = (pole_angle == 0.0) & np.greater_equal(
-            vect_lat, pole_lat, where=~np.isnan(vect_lat)) & ~np.isnan(vect_lat)
-
-        if np.any(sign_mask):
-            if len(out_shape) == 0:
-                dest_n *= -1.0
-                dest_e *= -1.0
-            else:
-                dest_n[sign_mask] *= -1.0
-                dest_e[sign_mask] *= -1.0
-
-    # If there are still undefined vectors, assign them using the typical case
-    if np.any(norm_mask):
-        # If not defined, get the pole and vector quadrants
-        if len(vect_quad.shape) == 0 and vect_quad == 0 or (
-                len(vect_quad.shape) > 0 and np.any(vect_quad[norm_mask] == 0)):
-            vect_quad = define_vect_quadrants(vect_n, vect_e)
-
-        if (len(pole_quad.shape) == 0 and pole_quad == 0) or (
-                len(pole_quad.shape) > 0 and np.any(pole_quad[norm_mask] == 0)):
-            pole_quad = define_pole_quadrants(vect_lt, pole_lt, pole_angle)
-
-        # Get the unscaled 2D vector magnitude and calculate the AACGM north
-        # azimuth in degrees
-        if len(vect_n.shape) == 0 and len(vect_e.shape) == 0:
-            vmag = np.sqrt(vect_n**2 + vect_e**2)
-            base_naz_angle = np.degrees(np.arccos(vect_n / vmag))
-        else:
-            base_naz_angle = np.full(shape=norm_mask.shape, fill_value=np.nan)
-
-            if len(vect_n.shape) == 0:
-                vmag = np.sqrt(vect_n**2 + vect_e[norm_mask]**2)
-                base_naz_angle[norm_mask] = np.degrees(np.arccos(vect_n / vmag))
-            else:
-                if len(vect_e.shape) == 0:
-                    vmag = np.sqrt(vect_n[norm_mask]**2 + vect_e**2)
-                else:
-                    vmag = np.sqrt(vect_n[norm_mask]**2 + vect_e[norm_mask]**2)
-                base_naz_angle[norm_mask] = np.degrees(
-                    np.arccos(vect_n[norm_mask] / vmag))
-
-        # Get the destination coordinate system north azimuth in radians
-        dest_naz_angle = np.radians(calc_dest_polar_angle(
-            pole_quad, vect_quad, base_naz_angle, pole_angle))
-
-        # Get the sign of the North and East components
-        vsigns = calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle,
-                                    pole_angle, north=True, east=True)
-
-        # Scale the vector along the OCB north
-        if len(vect_z.shape) == 0:
-            vz = vect_z
-        else:
-            vz = vect_z[norm_mask]
-            nan_mask = np.isnan(vmag) | (
-                np.isnan(dest_naz_angle) if len(dest_naz_angle.shape) == 0
-                else np.isnan(dest_naz_angle[norm_mask]))
-            vz[nan_mask] = np.nan
-
-        # Restrict the OCB angle to result in positive sines and cosines
-        lmask = dest_naz_angle > np.pi / 2.0
-        if np.any(lmask):
-            if len(dest_naz_angle.shape) == 0:
-                dest_naz_angle = np.pi - dest_naz_angle
-            else:
-                dest_naz_angle[lmask] = np.pi - dest_naz_angle[lmask]
-
-        # Calculate the vector components
-        if len(vmag.shape) == 0:
-            if len(dest_naz_angle.shape) == 0:
-                dest_n = np.full(shape=out_shape, fill_value=(
-                    vsigns['north'] * vmag * np.cos(dest_naz_angle)))
-                dest_e = np.full(shape=out_shape, fill_value=(
-                    vsigns['east'] * vmag * np.sin(dest_naz_angle)))
-                dest_z = np.full(shape=out_shape, fill_value=vz)
-            else:
-                nval = vsigns['north'][norm_mask] * vmag * np.cos(
-                    dest_naz_angle)[norm_mask]
-                dest_n = np.full(shape=nval.shape, fill_value=nval)
-                dest_e = np.full(shape=nval.shape, fill_value=(
-                    vsigns['east'][norm_mask] * vmag * np.sin(
-                        dest_naz_angle)[norm_mask]))
-                dest_z = np.full(shape=nval.shape, fill_value=vz)
-        else:
-            dest_n[norm_mask] = vsigns['north'][norm_mask] * vmag * np.cos(
-                dest_naz_angle)[norm_mask]
-            dest_e[norm_mask] = vsigns['east'][norm_mask] * vmag * np.sin(
-                dest_naz_angle)[norm_mask]
-            dest_z[norm_mask] = vz
-
+    # Calculate the base North azimuth angle
+    base_naz_angle = np.degrees(np.arctan2(vect_e, vect_n))
+    
+    # Calculate the destination North azimuth angle
+    dest_naz_angle = calc_dest_polar_angle(pole_quad, vect_quad, base_naz_angle,
+                                         pole_angle)
+    
+    # Get the vector magnitude
+    vect_mag = np.sqrt(vect_n**2 + vect_e**2)
+    
+    # Get the sign adjustments for North and East components
+    vsigns = calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
+                               north=True, east=True)
+    
+    # Calculate the destination vector components
+    dest_n = vect_mag * np.cos(np.radians(dest_naz_angle)) * vsigns["north"]
+    dest_e = vect_mag * np.sin(np.radians(dest_naz_angle)) * vsigns["east"]
+    dest_z = vect_z  # Vertical component remains unchanged
+    
     return dest_n, dest_e, dest_z
