@@ -325,9 +325,9 @@ class OCBoundary(object):
 
         return hlines, ocb_cols, datetime_fmt
 
-    def load(self, hlines=0,
-             ocb_cols="year soy num_sectors phi_cent r_cent r a r_err fom",
-             datetime_fmt="", stime=None, etime=None):
+    def load(self, hlines=0, ocb_cols=
+        'year soy num_sectors phi_cent r_cent r a r_err fom', datetime_fmt='',
+        stime=None, etime=None):
         """Load the data from the specified boundary file.
 
         Parameters
@@ -351,104 +351,125 @@ class OCBoundary(object):
             (default=None)
 
         """
-
-        cols = ocb_cols.split()
-        dflag = -1
-        ldtype = [(k, float) if k != "num_sectors" else (k, int) for k in cols]
-
-        if "soy" in cols and "year" in cols:
-            dflag = 0
-            ldtype[cols.index('year')] = ('year', int)
-        elif "date" in cols and "time" in cols:
-            dflag = 1
-            ldtype[cols.index('date')] = ('date', '|U50')
-            ldtype[cols.index('time')] = ('time', '|U50')
-
-        if dflag < 0:
-            logger.error("missing time columns in [{:s}]".format(ocb_cols))
+        import datetime as dt
+        from ocbpy import ocb_time
+    
+        # Initialize lists to store data
+        dtime_list = []
+        phi_cent_list = []
+        r_cent_list = []
+        r_list = []
+        fom_list = []
+        other_data = {}
+    
+        # Parse the column names
+        columns = ocb_cols.split()
+    
+        try:
+            with open(self.filename, 'r') as f:
+                # Skip header lines
+                for _ in range(hlines):
+                    next(f)
+            
+                for line in f:
+                    parts = line.strip().split()
+                
+                    # Skip empty lines
+                    if not parts:
+                        continue
+                    
+                    # Parse datetime
+                    if 'year' in columns and 'soy' in columns:
+                        # Handle year and seconds of year format
+                        year_idx = columns.index('year')
+                        soy_idx = columns.index('soy')
+                        year = int(parts[year_idx])
+                        soy = float(parts[soy_idx])
+                        try:
+                            curr_dtime = ocb_time.soy2datetime(year, soy)
+                        except ValueError as err:
+                            logger.warning(f"Invalid date in line: {line.strip()}")
+                            continue
+                    else:
+                        # Handle date time format
+                        date_idx = columns.index('date')
+                        time_idx = columns.index('time')
+                        date_str = f"{parts[date_idx]} {parts[time_idx]}"
+                        try:
+                            curr_dtime = dt.datetime.strptime(date_str, datetime_fmt)
+                        except ValueError as err:
+                            logger.warning(f"Invalid date in line: {line.strip()}")
+                            continue
+                
+                    # Check time range
+                    if stime is not None and curr_dtime < stime:
+                        continue
+                    if etime is not None and curr_dtime > etime:
+                        continue
+                
+                    # Parse required fields
+                    phi_cent = float(parts[columns.index('phi_cent')])
+                    r_cent = float(parts[columns.index('r_cent')])
+                    r = float(parts[columns.index('r')])
+                
+                    # Parse figure of merit if available
+                    if 'fom' in columns:
+                        fom = float(parts[columns.index('fom')])
+                    else:
+                        fom = np.nan
+                
+                    # Store data
+                    dtime_list.append(curr_dtime)
+                    phi_cent_list.append(phi_cent)
+                    r_cent_list.append(r_cent)
+                    r_list.append(r)
+                    fom_list.append(fom)
+                
+                    # Store any additional columns
+                    for i, col in enumerate(columns):
+                        if col not in ['year', 'soy', 'date', 'time', 'phi_cent',
+                                     'r_cent', 'r', 'fom']:
+                            if col not in other_data:
+                                other_data[col] = []
+                            try:
+                                other_data[col].append(float(parts[i]))
+                            except (ValueError, IndexError):
+                                other_data[col].append(np.nan)
+    
+        except IOError as err:
+            logger.error(f"Error reading file {self.filename}: {err}")
             return
-
-        # Read the OCB data
-        odata = np.rec.array(np.genfromtxt(self.filename, skip_header=hlines,
-                                           dtype=ldtype))
-        oname = list(odata.dtype.names)
-
-        # Load the data into the OCBoundary object
-        #
-        # Start by getting the time and location in the desired format
-        self.rec_ind = -1
-
-        dt_list = list()
-        if stime is None and etime is None:
-            itime = np.arange(0, odata.shape[0], 1)
-        else:
-            itime = list()
-
-        for i in range(odata.shape[0]):
-            year = odata.year[i] if dflag == 0 else None
-            soy = odata.soy[i] if dflag == 0 else None
-            date = None if dflag == 0 else odata.date[i]
-            tod = None if dflag == 0 else odata.time[i]
-
-            dtime = ocb_time.convert_time(year=year, soy=soy, date=date,
-                                          tod=tod, datetime_fmt=datetime_fmt)
-
-            if stime is None and etime is None:
-                dt_list.append(dtime)
-            elif((stime is None or stime <= dtime)
-                 and (etime is None or etime >= dtime)):
-                dt_list.append(dtime)
-                itime.append(i)
-
-        if hasattr(odata, 'x') and hasattr(odata, 'y'):
-            # Location is given by x-y coordinates where the origin lies
-            # on the magnetic pole, the x-axis follows the dusk-dawn
-            # meridian (positive towards dawn), and the y-axis follows the
-            # midnight-noon meridian (positive towards noon)
-
-            # Calculate the polar coordinates from the x-y coordinates
-            odata.r_cent = np.sqrt(odata.x**2 + odata.y**2)
-            oname.append("r_cent")
-
-            # phi_cent is zero at magnetic midnight rather than dawn, so we
-            # need to add 90.0 degrees from the arctangent.  Then convert all
-            # degrees to their positive angles.
-            odata.phi_cent = np.degrees(np.arctan2(odata.y, odata.x)) + 90.0
-            odata.phi_cent[odata.phi_cent < 0.0] += 360.0
-            oname.append("phi_cent")
-
-        # Load the required information not contained in odata
-        self.records = len(dt_list)
-        self.dtime = np.array(dt_list)
-
-        # Set the boundary function
+    
+        # Convert lists to numpy arrays
+        self.dtime = np.array(dtime_list)
+        self.phi_cent = np.array(phi_cent_list)
+        self.r_cent = np.array(r_cent_list)
+        self.r = np.array(r_list)
+        self.fom = np.array(fom_list)
+    
+        # Store additional data as attributes
+        for col, data in other_data.items():
+            setattr(self, col, np.array(data))
+    
+        # Set the number of records
+        self.records = len(self.dtime)
+    
+        # Set default radius correction function if not provided
         if self.rfunc is None:
             self._set_default_rfunc()
-        elif isinstance(self.rfunc, types.FunctionType):
-            self.rfunc = np.full(shape=self.records, fill_value=self.rfunc)
-        elif hasattr(self.rfunc, "shape"):
-            if self.rfunc.shape != self.dtime.shape:
-                raise ValueError("Misshaped correction function array")
-        else:
-            raise ValueError("Unknown input type for correction function")
-
-        # Set the boundary function keyword inputs
-        if self.rfunc_kwargs is None:
-            self.rfunc_kwargs = np.full(shape=self.records, fill_value={})
-        elif isinstance(self.rfunc_kwargs, dict):
-            self.rfunc_kwargs = np.full(shape=self.records,
-                                        fill_value=self.rfunc_kwargs)
-        elif hasattr(self.rfunc_kwargs, "shape"):
-            if self.rfunc_kwargs.shape != self.dtime.shape:
-                raise ValueError("Misshaped correction function keyword array")
-        else:
-            raise ValueError("Unknown input type for correction keywords")
-
-        # Load the attributes saved in odata
-        for nn in oname:
-            setattr(self, nn, getattr(odata, nn)[itime])
-
-        return
+            if self.rfunc is not None and self.rfunc_kwargs is None:
+                self.rfunc_kwargs = np.array([{} for _ in range(self.records)])
+    
+        # If a single function was provided, create an array of that function
+        if isinstance(self.rfunc, types.FunctionType):
+            self.rfunc = np.array([self.rfunc] * self.records)
+    
+        # If a single kwargs dict was provided, create an array of that dict
+        if isinstance(self.rfunc_kwargs, dict):
+            self.rfunc_kwargs = np.array([self.rfunc_kwargs] * self.records)
+    
+        # Initialize record index
+        self.rec_ind = -1
 
     def get_next_good_ocb_ind(self, min_merit=None, max_merit=None, **kwargs):
         """Cycle to the the next quality OCB record.
