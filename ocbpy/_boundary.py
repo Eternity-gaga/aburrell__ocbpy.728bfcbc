@@ -249,8 +249,6 @@ class OCBoundary(object):
             out = "{:s}{:.1f} degrees\n\n".format(out, self.boundary_lat)
 
             if self.records == 0:
-                out = "{:s}No data loaded\n".format(out)
-            else:
                 out = "{:s}{:d} records from {:}".format(out, self.records,
                                                          self.dtime[0])
                 out = "{:s} to {:}\n\n".format(out, self.dtime[-1])
@@ -282,6 +280,8 @@ class OCBoundary(object):
 
                         for kk in kw:
                             out = "{:s}{:s}(**{:s})\n".format(out, ff, kk)
+            else:
+                out = "{:s}No data loaded\n".format(out)
 
         return out
 
