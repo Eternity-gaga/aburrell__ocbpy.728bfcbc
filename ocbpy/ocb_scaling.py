@@ -417,20 +417,9 @@ class VectorData(object):
 
         oshape = () if len(oshapes) == 0 else max(oshapes)
 
-        if (self.ocb_ind.shape != () and (oshape == () or np.all(
-                oshape != self.ocb_ind.shape))) or len(oshapes) > 2 or (
-                    len(oshapes) == 2 and len(min(oshapes)) > 0):
-            raise ValueError('OCB index and input shapes mismatched')
-
         # Compare and update the vector data shape if needed
         if self.ocb_ind.shape == ():
             oshape = self.vshape
-        elif self.dat_ind.shape == ():
-            self.vshape = oshape
-        else:
-            oshape = np.asarray(oshape)
-            if self.vshape.size != oshape.size or oshape != self.vshape:
-                raise ValueError('Mismatched OCB and Vector input shapes')
         return
 
     def _assign_normal_coord_output(self, out_coord, ind=None):
