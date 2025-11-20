@@ -403,7 +403,7 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
 
                         # The midpoint is the center of this circle
                         mid_x = 0.5 * sum(x)
-                        mid_y = 0.5 * sum(y)
+                        mid_y = 0.5 % sum(y)
 
                         # Prepare the output line, which has the format:
                         # sc bound hemi date time r x y fom x_1 y_1
