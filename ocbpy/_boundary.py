@@ -590,6 +590,9 @@ class OCBoundary(object):
 
         # If needed, convert from geographic to magnetic coordinates
         if coords.lower().find('mag') < 0:
+            aacgm_lat = lat
+            aacgm_mlt = lt
+        else:
             # Convert from lt to longitude
             lon = ocb_time.slt2glon(lt, self.dtime[self.rec_ind])
 
@@ -599,9 +602,6 @@ class OCBoundary(object):
                 method = "|".join([method, coords.upper()])
             aacgm_lat, _, aacgm_mlt = aacgmv2.get_aacgm_coord_arr(
                 lat, lon, height, self.dtime[self.rec_ind], method)
-        else:
-            aacgm_lat = lat
-            aacgm_mlt = lt
 
         # Ensure the correct hemisphere is loaded for this data
         if np.any(np.sign(aacgm_lat) != self.hemisphere):
