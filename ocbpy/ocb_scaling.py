@@ -173,9 +173,6 @@ class VectorData(object):
                        repr(self.dat_name), ", dat_units=",
                        repr(self.dat_units), ", scale_func=", repr_func, ")"])
 
-        # Reformat the numpy representations
-        out = out.replace('array', 'numpy.array')
-
         return out
 
     def __str__(self):
