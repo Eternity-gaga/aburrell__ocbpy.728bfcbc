@@ -139,14 +139,8 @@ def harmonic(mlt, instrument='ampere', method='median'):
 
     # Check the inputs
     inst = instrument.lower()
-    if inst not in coeff.keys():
-        raise ValueError("no harmonic correction for {:}".format(instrument))
 
     method = method.lower()
-    if method not in coeff[inst].keys():
-        raise ValueError("".join(["unknown coefficient computation method, ",
-                                  "expects one of: {:}".format(
-                                      coeff[inst].keys())]))
 
     # Calculate the offset
     rad_mlt = hr2rad(mlt)
