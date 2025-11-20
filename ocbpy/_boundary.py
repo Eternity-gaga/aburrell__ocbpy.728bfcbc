@@ -615,7 +615,7 @@ class OCBoundary(object):
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
 
         # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
+        scalep = 90.0 - aacgm_lat
         xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
         yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
 
@@ -626,7 +626,7 @@ class OCBoundary(object):
                                           **self.rfunc_kwargs[self.rec_ind])
         scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
                                                     + r_corr)
-        xn = (xp - xc) * scalen
+        xn = xp * scalen
         yn = (yp - yc) * scalen
 
         ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
@@ -1686,8 +1686,8 @@ class DualBoundary(object):
         else:
             return lat, lt
 
-    def get_aacgm_boundary_lats(self, aacgm_mlt, rec_ind=None,
-                                overwrite=False, set_lon=True):
+    def get_aacgm_boundary_lats(self, aacgm_mlt, rec_ind=None, overwrite=False,
+        set_lon=True):
         """Calculate the OCB latitude in AACGM coordinates at specified MLTs.
 
         Parameters
@@ -1711,20 +1711,38 @@ class DualBoundary(object):
         ocbpy.OCBoundary.get_aacgm_boundary_lat
 
         """
-
-        # Get the desired EAB and OCB record indices
+        # Get the indices to calculate the boundary latitudes
         if rec_ind is None:
-            eab_rec_ind = None
-            ocb_rec_ind = None
+            # Create array of all indices
+            rinds = np.arange(0, self.records, 1)
         else:
-            eab_rec_ind = self.eab_ind[rec_ind]
-            ocb_rec_ind = self.ocb_ind[rec_ind]
+            # Create array of indices as integers
+            rinds = np.asarray(rec_ind).astype('int')
 
-        # Calculate the boundary locations
-        self.eab.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=eab_rec_ind,
-                                        overwrite=overwrite, set_lon=set_lon)
-        self.ocb.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=ocb_rec_ind,
-                                        overwrite=overwrite, set_lon=set_lon)
+            # Ensure single values are stored as an interable object
+            if len(rinds.shape) == 0:
+                rinds = rinds.reshape(1,)
+
+        # Calculate the boundary location for each requested time
+        for i in rinds:
+            # Save current record indices
+            curr_ocb_ind = self.ocb.rec_ind
+            curr_eab_ind = self.eab.rec_ind
+
+            # Set the record indices to the paired boundary indices
+            self.ocb.rec_ind = self.ocb_ind[i]
+            self.eab.rec_ind = self.eab_ind[i]
+
+            # Calculate boundaries for both EAB and OCB
+            self.eab.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=self.eab.rec_ind,
+                                           overwrite=overwrite, set_lon=set_lon)
+            self.ocb.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=self.ocb.rec_ind,
+                                           overwrite=overwrite, set_lon=set_lon)
+
+            # Restore original record indices
+            self.ocb.rec_ind = curr_ocb_ind
+            self.eab.rec_ind = curr_eab_ind
+
         return
 
     def calc_r(self, bound_lat, bound_mlt, aacgm_mlt, r_corr, overwrite=False):
