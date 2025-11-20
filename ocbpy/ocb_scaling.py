@@ -710,11 +710,11 @@ class VectorData(object):
             # Set the scaling function
             if self.scale_func is None:
                 if scale_func is None:
+                    self.scale_func = scale_func
+                else:
                     # This is not necessarily a bad thing, if the value does
                     # not need to be scaled.
                     ocbpy.logger.info("no scaling function provided")
-                else:
-                    self.scale_func = scale_func
 
             # Assign the OCB vector default values and location.  Will also
             # update the AACGM north azimuth of the vector.
