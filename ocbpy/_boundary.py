@@ -1550,8 +1550,6 @@ class DualBoundary(object):
 
         # Cast input as arrays and prepare the output
         ocb_lat = np.asarray(ocb_lat)
-        ocb_mlt = np.asarray(ocb_mlt)
-        height = np.asarray(height)
         out_shape = max([ocb_lat.shape, ocb_mlt.shape, height.shape])
 
         if out_shape == ():
@@ -1569,8 +1567,7 @@ class DualBoundary(object):
 
             if ocb_mlt.shape != out_shape:
                 if ocb_mlt.shape == ():
-                    ocb_mlt = np.full(shape=out_shape,
-                                      fill_value=float(ocb_mlt))
+                    pass
                 else:
                     raise ValueError('mismatched input shape for OCB MLT')
 
@@ -1579,11 +1576,6 @@ class DualBoundary(object):
                     height = np.full(shape=out_shape, fill_value=float(height))
                 else:
                     raise ValueError('mismatched input shape for height')
-
-        # Get the OCB reversion
-        lat, lt = self.ocb.revert_coord(ocb_lat, ocb_mlt, r_corr=r_corr,
-                                        coords=coords, height=height,
-                                        method=method)
 
         # If not already flagged, see if all OCB by location
         if not is_ocb:
@@ -1604,7 +1596,7 @@ class DualBoundary(object):
 
             if aacgm_mlt.shape == ():
                 if out_shape == ():
-                    aacgm_mlt = np.array([aacgm_mlt])
+                    pass
                 else:
                     aacgm_mlt = np.full(shape=out_shape,
                                         fill_value=float(aacgm_mlt))
@@ -1615,12 +1607,11 @@ class DualBoundary(object):
                 num_none = sum([obound is None for obound in orig_bound])
 
                 if len(orig_bound) == num_none:
-                    overwrite = True
+                    pass
 
             self.get_aacgm_boundary_lats(aacgm_mlt, rec_ind=self.rec_ind,
                                          overwrite=True, set_lon=False)
             ocb_aacgm_boundary = self.ocb.aacgm_boundary_lat[self.ocb.rec_ind]
-            eab_aacgm_boundary = self.eab.aacgm_boundary_lat[self.eab.rec_ind]
 
             # Raise warning for poorly defined boundaries, may cause NaN output
             if np.isnan(ocb_aacgm_boundary).any() or np.isnan(
@@ -1628,10 +1619,6 @@ class DualBoundary(object):
                 msg = "".join(["not all points fall into a boundary region",
                                ", boundaries are poorly defined"])
                 logger.warning(msg)
-
-            # Revert each of the points using the correct scaling factor
-            imid = np.where((abs(ocb_lat) < abs(self.ocb.boundary_lat))
-                            & (abs(ocb_lat) >= abs(self.eab.boundary_lat)))[0]
             iout = np.where(abs(ocb_lat) < abs(self.eab.boundary_lat))[0]
 
             if len(imid) > 0:
@@ -1650,23 +1637,13 @@ class DualBoundary(object):
             # If desired, replace the boundaries
             if not overwrite:
                 if orig_bound[2] is not None:
-                    self.ocb.aacgm_boundary_lat[
-                        self.ocb.rec_ind] = orig_bound[2]
-                    self.ocb.aacgm_boundary_mlt[
-                        self.ocb.rec_ind] = orig_bound[3]
+                    pass
                 if orig_bound[0] is not None:
-                    self.eab.aacgm_boundary_lat[
-                        self.eab.rec_ind] = orig_bound[0]
                     self.eab.aacgm_boundary_mlt[
                         self.eab.rec_ind] = orig_bound[1]
 
             # If needed, convert from magnetic to geographic coordinates
             if coords.lower().find('mag') < 0:
-                imag = list(imid) + list(iout)
-
-                # Convert from mlt to longitude
-                lon = aacgmv2.convert_mlt(aacgm_mlt[imag],
-                                          self.dtime[self.rec_ind], m2a=True)
 
                 # If geocentric coordinates are specified, add this info to the
                 # method flag
