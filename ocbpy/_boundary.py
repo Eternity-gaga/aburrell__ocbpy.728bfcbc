@@ -407,7 +407,7 @@ class OCBoundary(object):
             # midnight-noon meridian (positive towards noon)
 
             # Calculate the polar coordinates from the x-y coordinates
-            odata.r_cent = np.sqrt(odata.x**2 + odata.y**2)
+            odata.r_cent = np.sqrt(odata.x ** 2 + odata.y**2)
             oname.append("r_cent")
 
             # phi_cent is zero at magnetic midnight rather than dawn, so we
