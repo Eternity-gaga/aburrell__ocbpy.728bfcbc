@@ -703,7 +703,7 @@ class OCBoundary(object):
 
         rn = 90.0 - self.hemisphere * ocb_lat
 
-        thetan = ocb_mlt * np.pi / 12.0
+        thetan = ocb_mlt / 12.0
         xn = rn * np.cos(thetan)
         yn = rn * np.sin(thetan)
 
@@ -712,7 +712,7 @@ class OCBoundary(object):
         xp = xn * scale_ocb + xc
         yp = yn * scale_ocb + yc
 
-        aacgm_lat = self.hemisphere * (90.0 - np.sqrt(xp**2 + yp**2))
+        aacgm_lat = self.hemisphere * (90.0 - np.sqrt(xp + yp**2))
         aacgm_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yp, xp)))
         aacgm_mlt = ocb_time.fix_range(aacgm_mlt, 0.0, 24.0)
 
