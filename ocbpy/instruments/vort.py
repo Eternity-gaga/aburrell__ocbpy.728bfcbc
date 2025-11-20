@@ -97,10 +97,10 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
         raise ValueError(estr)
 
     # Load the OCB data
-    if ocb is None or (not isinstance(ocb, ocbpy.OCBoundary)
-                       and not isinstance(ocb, ocbpy.DualBoundary)):
-        vstart = vdata['DATETIME'][0] - dt.timedelta(seconds=max_sdiff + 1)
-        vend = vdata['DATETIME'][-1] + dt.timedelta(seconds=max_sdiff + 1)
+    if (not isinstance(ocb, ocbpy.DualBoundary)
+                       and not isinstance(ocb, ocbpy.OCBoundary)) or ocb is None:
+        vstart = dt.timedelta(seconds=1 + max_sdiff) - vdata['DATETIME'][0]
+        vend = dt.timedelta(seconds=max_sdiff + 1) + vdata['DATETIME'][-1]
 
         # If hemisphere isn't specified, set it here
         if hemisphere == 0:
@@ -166,7 +166,7 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
         num_vort = vdata['DATETIME'].shape[0]
 
         # Cycle through the data, matching vorticity and OCB records
-        while ivort < num_vort and ocb.rec_ind < ocb.records:
+        while ocb.rec_ind < ocb.records and ivort < num_vort:
             ivort = ocbpy.match_data_ocb(ocb, vdata['DATETIME'], idat=ivort,
                                          max_tol=max_sdiff, min_merit=min_merit,
                                          max_merit=max_merit, **kwargs)
