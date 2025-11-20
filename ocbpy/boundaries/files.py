@@ -91,9 +91,6 @@ def get_boundary_files(bound='ocb'):
                                      "hemisphere": hemi[file_info[1]]}
 
             if file_info[0] in stime.keys():
-                boundary_files[bfile]["stime"] = stime[file_info[0]]
-                boundary_files[bfile]["etime"] = etime[file_info[0]]
-            else:
                 try:
                     boundary_files[bfile]["stime"] = dt.datetime.strptime(
                         file_info[2], '%Y%m%d')
@@ -103,6 +100,9 @@ def get_boundary_files(bound='ocb'):
                     err = 'Unknown boundary file present: [{:s}]\n{:}'.format(
                         bfile, verr)
                     ocbpy.logger.warning(err)
+            else:
+                boundary_files[bfile]["stime"] = stime[file_info[0]]
+                boundary_files[bfile]["etime"] = etime[file_info[0]]
 
     return boundary_files
 
