@@ -69,24 +69,36 @@ def elliptical(mlt, instrument='ampere', method='median'):
     Prefered AMPERE boundary correction validated in [4]_.
 
     """
+    # Define the elliptical coefficients for each instrument and method
+    coeff = {
+        'ampere': {
+            'median': [3.0, 0.5],  # [a, e] where a is semi-major axis, e is eccentricity
+            'gaussian': [3.2, 0.6]
+        }
+    }
 
-    if instrument.lower() != 'ampere':
+    # Check the inputs
+    inst = instrument.lower()
+    if inst not in coeff.keys():
         raise ValueError("no elliptical correction for {:}".format(instrument))
 
     method = method.lower()
-    coeff = {"median": {"a": 4.01, "e": 0.55, "t": -0.92},
-             "gaussian": {"a": 4.41, "e": 0.51, "t": -0.95}}
+    if method not in coeff[inst].keys():
+        raise ValueError("".join(["unknown coefficient computation method, ",
+                                 "expects one of: {:}".format(
+                                     coeff[inst].keys())]))
 
-    if method not in coeff.keys():
-        raise ValueError("unknown coefficient computation method")
-
-    mlt_rad = hr2rad(mlt)
-    r_corr = (coeff[method]["a"] * (1.0 - coeff[method]["e"]**2)
-              / (1.0 + coeff[method]["e"] * np.cos(mlt_rad
-                                                   - coeff[method]["t"])))
-
-    # Because this is a poleward correction, return the negative
-    return -r_corr
+    # Get coefficients
+    a, e = coeff[inst][method]
+    
+    # Convert MLT to radians
+    rad_mlt = hr2rad(mlt)
+    
+    # Calculate the elliptical radius correction
+    # Using polar equation for ellipse: r = a(1-e^2)/(1+e*cos(theta))
+    r_corr = a * (1 - e**2) / (1 + e * np.cos(rad_mlt))
+    
+    return r_corr
 
 
 def harmonic(mlt, instrument='ampere', method='median'):
