@@ -48,9 +48,6 @@ def retrieve_all_good_indices(ocb, min_merit=None, max_merit=None, **kwargs):
     # Set the record index to allow us to cycle through the entire data set
     ocb.rec_ind = -1
 
-    # Initialize the output data
-    good_ind = list()
-
     # Cycle through all records
     while ocb.rec_ind < ocb.records:
         ocb.get_next_good_ocb_ind(min_merit=min_merit, max_merit=max_merit,
