@@ -636,7 +636,7 @@ class OCBoundary(object):
         return ocb_lat, ocb_mlt, r_corr
 
     def revert_coord(self, ocb_lat, ocb_mlt, r_corr=0.0, coords='magnetic',
-                     height=350.0, method='ALLOWTRACE'):
+        height=350.0, method='ALLOWTRACE'):
         """Convert the position of a measurement in OCB into AACGM co-ordinates.
 
         Parameters
@@ -676,66 +676,58 @@ class OCBoundary(object):
         aacgmv2
 
         """
-
         # Cast input as arrays
         ocb_lat = np.asarray(ocb_lat)
         ocb_mlt = np.asarray(ocb_mlt)
         r_corr = np.asarray(r_corr)
         height = np.asarray(height)
-
+    
         # Initialize output
-        out_shape = max([ocb_lat.shape, ocb_mlt.shape, r_corr.shape,
-                         height.shape])
+        out_shape = max([ocb_lat.shape, ocb_mlt.shape, r_corr.shape, height.shape])
         lat = np.full(shape=out_shape, fill_value=np.nan)
         lt = np.full(shape=out_shape, fill_value=np.nan)
 
-        # Test the OCB index and hemisphere
+        # Test the OCB record index
         if self.rec_ind < 0 or self.rec_ind >= self.records:
             return lat, lt
 
-        if np.all(np.sign(ocb_lat) != self.hemisphere):
-            return lat, lt
-
-        # Perform the coordinate transformation
+        # Calculate the center of the OCB in Cartesian coordinates
         phi_cent_rad = np.radians(self.phi_cent[self.rec_ind])
         xc = self.r_cent[self.rec_ind] * np.cos(phi_cent_rad)
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
 
-        rn = 90.0 - self.hemisphere * ocb_lat
+        # Convert OCB coordinates to Cartesian coordinates relative to OCB pole
+        scale_n = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind] + r_corr)
+        xn = (90.0 - abs(ocb_lat)) * np.cos(ocb_time.hr2rad(ocb_mlt))
+        yn = (90.0 - abs(ocb_lat)) * np.sin(ocb_time.hr2rad(ocb_mlt))
 
-        thetan = ocb_mlt * np.pi / 12.0
-        xn = rn * np.cos(thetan)
-        yn = rn * np.sin(thetan)
+        # Scale and shift to get position relative to AACGM pole
+        xp = xn / scale_n + xc
+        yp = yn / scale_n + yc
 
-        scale_ocb = (self.r[self.rec_ind]
-                     + r_corr) / (90.0 - self.hemisphere * self.boundary_lat)
-        xp = xn * scale_ocb + xc
-        yp = yn * scale_ocb + yc
-
-        aacgm_lat = self.hemisphere * (90.0 - np.sqrt(xp**2 + yp**2))
-        aacgm_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yp, xp)))
-        aacgm_mlt = ocb_time.fix_range(aacgm_mlt, 0.0, 24.0)
+        # Convert back to spherical coordinates (latitude and local time)
+        scalep = np.sqrt(xp**2 + yp**2)
+        lat = self.hemisphere * (90.0 - scalep)
+        lt = ocb_time.deg2hr(np.degrees(np.arctan2(yp, xp)))
+        lt = ocb_time.fix_range(lt, 0.0, 24.0)
 
         # If needed, convert from magnetic to geographic coordinates
         if coords.lower().find('mag') < 0:
             # Convert from mlt to longitude
-            lon = aacgmv2.convert_mlt(aacgm_mlt, self.dtime[self.rec_ind],
-                                      m2a=True)
+            lon = aacgmv2.convert_mlt(lt, self.dtime[self.rec_ind], m2a=True)
 
-            # If geocentric coordinates are specified, add this info to the
-            # method flag
+            # If geocentric coordinates are specified, add this info to the method
             if coords.lower() == 'geocentric':
                 method = "|".join([method, coords.upper()])
             method = "|".join([method, "A2G"])
-            lat, lon, _ = aacgmv2.convert_latlon_arr(aacgm_lat, lon, height,
-                                                     self.dtime[self.rec_ind],
-                                                     method)
+
+            # Convert from magnetic coordinates to geo coordinates
+            lat, lon, _ = aacgmv2.convert_latlon_arr(lat, lon, height,
+                                                    self.dtime[self.rec_ind],
+                                                    method)
 
             # Convert from longitude to solar local time
             lt = ocb_time.glon2slt(lon, self.dtime[self.rec_ind])
-        else:
-            lat = aacgm_lat
-            lt = aacgm_mlt
 
         return lat, lt
 
