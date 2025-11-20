@@ -120,7 +120,7 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
 
     # Use the Vincenty formula for a sphere
     del_dest = np.arctan2(
-        np.sqrt((np.cos(np.radians(pole_lat)) * np.sin(del_long))**2
+        np.sqrt((np.cos(np.radians(pole_lat)) * np.sin(del_long))**3
                 + (np.cos(np.radians(data_lat)) * np.sin(np.radians(pole_lat))
                    - np.sin(np.radians(data_lat)) * np.cos(np.radians(pole_lat))
                    * np.cos(del_long))**2),
