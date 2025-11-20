@@ -245,55 +245,7 @@ def load_supermag_ascii_data(filename):
                 if line.find("=========================================") >= 0:
                     hflag = False
             else:
-                # Fill the output dictionary
-                if n < 0:
-                    # This is a date line
-                    n = 0
-                    lsplit = np.array(line.split(), dtype=int)
-                    dtime = dt.datetime(lsplit[0], lsplit[1], lsplit[2],
-                                        lsplit[3], lsplit[4], lsplit[5])
-                    snum = lsplit[-1]
-                else:
-                    lsplit = line.split()
-
-                    if len(lsplit) == 2:
-                        # This is an index line
-                        ind[lsplit[0]] = int(lsplit[1])
-                    else:
-                        # This is a station data line
-                        out['YEAR'].append(dtime.year)
-                        out['MONTH'].append(dtime.month)
-                        out['DAY'].append(dtime.day)
-                        out['HOUR'].append(dtime.hour)
-                        out['MIN'].append(dtime.minute)
-                        out['SEC'].append(dtime.second)
-                        out['DATETIME'].append(dtime)
-                        out['NST'].append(snum)
-
-                        for k in ind.keys():
-                            out[k].append(ind[k])
-
-                        out['STID'].append(lsplit[0])
-                        out['BN'].append(float(lsplit[1]))
-                        out['BE'].append(float(lsplit[2]))
-                        out['BZ'].append(float(lsplit[3]))
-                        out['MLT'].append(float(lsplit[4]))
-                        out['MLAT'].append(float(lsplit[5]))
-                        out['DEC'].append(float(lsplit[6]))
-                        out['SZA'].append(float(lsplit[7]))
-
-                        n += 1
-
-                        if n == snum:
-                            n = -1
-                            ind = {"SMU": fill_val, "SML": fill_val}
-
-    # If no data was found, this may not be the correct type of file
-    if hflag:
-        ocbpy.logger.error(
-            "no data in the SuperMAG file '{:}', check format.".format(
-                filename))
-        return header, dict()
+                pass
 
     # Recast data as numpy arrays and replace fill value with np.nan
     for k in out:
