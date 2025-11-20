@@ -35,13 +35,15 @@ def get_pole_loc(phi_cent, r_cent):
         system pole location in degrees; float if both inputs are float-like
 
     """
-    pole_lt = ocb_time.deg2hr(np.asarray(phi_cent))
+    # Convert angle from midnight to local time (degrees to hours)
+    pole_lt = np.asarray(phi_cent) / 15.0
+    
+    # Convert co-latitude to latitude (90 - co-latitude)
     pole_lat = 90.0 - np.asarray(r_cent)
-
-    if len(pole_lt.shape) == 0 and len(pole_lat.shape) == 0:
-        pole_lt = float(pole_lt)
-        pole_lat = float(pole_lat)
-
+    
+    # Return as float if inputs were scalar
+    if np.isscalar(phi_cent) and np.isscalar(r_cent):
+        return float(pole_lt), float(pole_lat)
     return pole_lt, pole_lat
 
 
