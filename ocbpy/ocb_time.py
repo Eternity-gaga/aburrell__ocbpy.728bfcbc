@@ -169,12 +169,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                         datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
             if tod is None:
                 str_time = "{:}".format(date)
-
-                # Ensure that the datetime format does not contain time
-                for time_fmt in [" %H:%M:%S", " SOD"]:
-                    time_loc = datetime_fmt.upper().find(time_fmt)
-                    if time_loc > 0:
-                        datetime_fmt = datetime_fmt[:time_loc]
             else:
                 str_time = "{:s} {:s}".format(date, tod)
 
@@ -333,10 +327,18 @@ def datetime2hr(dtime):
         Hours of day, includes fractional hours
 
     """
-
-    uth = dtime.hour + dtime.minute / 60.0 \
-        + (dtime.second + dtime.microsecond * 1.0e-6) / 3600.0
-
+    # Get time components from datetime object
+    hours = dtime.hour
+    minutes = dtime.minute
+    seconds = dtime.second
+    microseconds = dtime.microsecond
+    
+    # Convert all components to hours and sum them
+    uth = (hours + 
+           minutes / 60.0 + 
+           seconds / 3600.0 + 
+           microseconds / 3.6e9)
+    
     return uth
 
 
