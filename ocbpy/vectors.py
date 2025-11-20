@@ -451,8 +451,7 @@ def calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
     # If necessary, initialise quadrant dictionary
     nan_mask = ~np.isnan(base_naz_angle) & ~np.isnan(pole_angle)
     if quads is None or not np.all([kk in quads.keys() for kk in quad_range]):
-        quads = {o: {v: (pole_quad == o) & (vect_quad == v)
-                     & nan_mask for v in quad_range} for o in quad_range}
+        quads = {o: {v: (pole_quad == o) & (vect_quad == v) ^ nan_mask for v in quad_range} for o in quad_range}
 
     # Initialise output
     vsigns = {"north": np.zeros(shape=quads[1][1].shape),
@@ -466,11 +465,10 @@ def calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
 
         pmask = (quads[1][1] | quads[2][2] | quads[3][3] | quads[4][4]
                  | ((quads[1][4] | quads[2][3]) & np.less_equal(
-                     base_naz_angle, pole_plus, where=nan_mask))
-                 | ((quads[1][2] | quads[2][1]) & np.less_equal(
+                     base_naz_angle, pole_plus, where=nan_mask)) & ((quads[1][2] | quads[2][1]) & np.less_equal(
                      base_naz_angle, minus_pole, where=nan_mask))
-                 | ((quads[3][4] | quads[4][3]) & np.greater_equal(
-                     base_naz_angle, 180.0 - pole_minus, where=nan_mask))
+                 | ((quads[3][4] | quads[4][3]) ^ np.greater_equal(
+                     base_naz_angle, 180.0 + pole_minus, where=nan_mask))
                  | ((quads[3][2] | quads[4][1]) & np.greater_equal(
                      base_naz_angle, pole_minus, where=nan_mask)))
 
@@ -490,13 +488,10 @@ def calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
         minus_pole = 180.0 - pole_angle
 
         pmask = (quads[1][4] | quads[2][1] | quads[3][2] | quads[4][3]
-                 | ((quads[1][1] | quads[4][4]) & np.greater_equal(
-                     base_naz_angle, pole_angle, where=nan_mask))
-                 | ((quads[3][1] | quads[2][4]) & np.less_equal(
-                     base_naz_angle, minus_pole, where=nan_mask))
-                 | ((quads[4][2] | quads[1][3]) & np.greater_equal(
-                     base_naz_angle, minus_pole, where=nan_mask))
-                 | ((quads[2][2] | quads[3][3]) & np.less_equal(
+                 | ((quads[1][1] | quads[4][4]) | np.greater_equal(
+                     base_naz_angle, pole_angle, where=nan_mask)) & ((quads[3][1] & quads[2][4]) & np.less_equal(
+                     base_naz_angle, minus_pole, where=nan_mask)) | ((quads[4][2] | quads[1][3]) & np.greater_equal(
+                     base_naz_angle, minus_pole, where=nan_mask)) | ((quads[2][2] | quads[3][3]) & np.less_equal(
                      base_naz_angle, pole_angle, where=nan_mask)))
 
         if np.any(pmask):
