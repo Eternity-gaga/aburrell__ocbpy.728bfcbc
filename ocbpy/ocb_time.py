@@ -356,17 +356,15 @@ def slt2glon(slt, dtime):
         Geographic longitude in degrees, ranging from -180 to 360
 
     """
-
-    # Calculate universal time of day in hours
+    # Convert datetime to hours of day (UT)
     uth = datetime2hr(dtime)
-
-    # Calculate the longitude in degrees
-    slt = np.asarray(slt)
-    glon = hr2deg(slt - uth)
-
-    # Ensure the longitude is not at or above 360 or at or below -180
-    glon = fix_range(glon, -180.0, 360.0, 360.0)
-
+    
+    # Calculate longitude in degrees
+    glon = (np.asarray(slt) - uth) * 15.0
+    
+    # Ensure longitude is within -180 to 360 degrees
+    glon = fix_range(glon, -180.0, 360.0)
+    
     return glon
 
 
@@ -416,37 +414,15 @@ def fix_range(values, min_val, max_val, val_range=None):
         Values adjusted to lie min_val <= fixed_vals < max_val
 
     """
-
-    # Cast output as array-like
-    fixed_vals = np.asarray(values)
-
-    # Test input to ensure the maximum is greater than the minimum
-    if min_val >= max_val:
-        raise ValueError('Minimum is not less than the maximum')
-
-    # Determine the allowable range
+    values = np.asarray(values)
     if val_range is None:
         val_range = max_val - min_val
-
-    # Test input to ensure the value range is greater than zero
-    if val_range <= 0.0:
-        raise ValueError('Value range must be greater than zero')
-
-    # Fix the values, allowing for deviations that are multiples of the
-    # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
-    while np.any(ibad):
-        fixed_vals[ibad] -= val_range
-        ibad = (np.greater_equal(fixed_vals, max_val,
-                                 where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
-
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
-    while np.any(ibad):
-        fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
-
+    
+    # Adjust values to be within [0, val_range) first
+    fixed_vals = values % val_range
+    
+    # Then shift to [min_val, max_val)
+    if min_val != 0:
+        fixed_vals = fixed_vals + min_val
+    
     return fixed_vals
