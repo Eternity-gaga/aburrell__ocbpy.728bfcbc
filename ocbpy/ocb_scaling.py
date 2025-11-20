@@ -472,11 +472,6 @@ class VectorData(object):
         if np.all(np.isnan(vect_mag)):
             self._vect_mag = vect_sqrt
         else:
-            if np.any(np.greater(abs(vect_mag - vect_sqrt), 1.0e-3,
-                                 where=~np.isnan(vect_mag))):
-                ocbpy.logger.warning("".join([
-                    "inconsistent vector components with a maximum difference ",
-                    "of {:} > 1.0e-3".format(abs(vect_mag - vect_sqrt).max())]))
             self._vect_mag = vect_mag
         return
 
