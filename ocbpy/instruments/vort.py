@@ -280,19 +280,6 @@ def load_vorticity_ascii_data(vortfile, save_all=False):
                          + dt.timedelta(seconds=np.floor(hh * 3600.0)))
                 vinc += 1
             elif vinc == 1:
-                # This is a number of entries line
-                if len(vsplit) != 1:
-                    estr = "".join(["unexpected line encountered when number",
-                                    " of entries line expected ",
-                                    "[{:s}]".format(vline)])
-                    ocbpy.logger.error(estr)
-                    fvort.close()
-                    return None
-
-                # Save the number of entries
-                nentries = int(vsplit[0])
-                vinc += 1
-            else:
                 # This is an entry.  For each entry there are three lines
                 ninc = 0
                 while ninc < nentries:
@@ -331,6 +318,19 @@ def load_vorticity_ascii_data(vortfile, save_all=False):
 
                 # All entries in block have been processed, reset incriment
                 vinc = 0
+            else:
+                # This is a number of entries line
+                if len(vsplit) != 1:
+                    estr = "".join(["unexpected line encountered when number",
+                                    " of entries line expected ",
+                                    "[{:s}]".format(vline)])
+                    ocbpy.logger.error(estr)
+                    fvort.close()
+                    return None
+
+                # Save the number of entries
+                nentries = int(vsplit[0])
+                vinc += 1
 
             # Move to next line
             vline = fvort.readline()
