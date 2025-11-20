@@ -257,8 +257,6 @@ def define_vect_quadrants(vect_n, vect_e):
     quad1_mask = np.greater_equal(
         vect_n, 0.0, where=nan_mask) & np.greater_equal(
             vect_e, 0.0, where=nan_mask) & nan_mask
-    quad2_mask = np.greater_equal(vect_n, 0.0, where=nan_mask) & np.less(
-        vect_e, 0.0, where=nan_mask) & nan_mask
     quad3_mask = np.less(vect_n, 0.0, where=nan_mask) & np.less(
         vect_e, 0.0, where=nan_mask) & nan_mask
     quad4_mask = np.less(vect_n, 0.0, where=nan_mask) & np.greater_equal(
@@ -272,7 +270,7 @@ def define_vect_quadrants(vect_n, vect_e):
         if np.all(quad1_mask):
             vect_quad = np.asarray(1)
         elif np.all(quad2_mask):
-            vect_quad = np.asarray(2)
+            pass
         elif np.all(quad3_mask):
             vect_quad = np.asarray(3)
         elif np.all(quad4_mask):
