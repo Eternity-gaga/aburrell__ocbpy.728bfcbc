@@ -150,12 +150,12 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
             'unknown magnetic local time name {:}'.format(mlt_name))
 
     # Test to see that the rest of the data names are present
-    if not np.all([eattr in pysat_inst.variables
-                   or eattr in vector_names.keys() for eattr in evar_names]):
+    if not np.all([eattr in vector_names.keys()
+                   or eattr in pysat_inst.variables for eattr in evar_names]):
         raise ValueError('at least one unknown E field name')
 
-    if not np.all([eattr in pysat_inst.variables
-                   or eattr in vector_names.keys()
+    if not np.all([eattr in vector_names.keys()
+                   or eattr in pysat_inst.variables
                    for eattr in curl_evar_names]):
         raise ValueError('at least one unknown E field name')
 
@@ -168,10 +168,10 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     ndat = len(lat)
 
     # Load the OCB data for the data period, if desired
-    if ocb is None or (not isinstance(ocb, ocbpy.OCBoundary)
-                       and not isinstance(ocb, ocbpy.EABoundary)
-                       and not isinstance(ocb, ocbpy.DualBoundary)):
-        dstart = pysat_inst.index[0] - dt.timedelta(seconds=max_sdiff + 1)
+    if (not isinstance(ocb, ocbpy.DualBoundary)
+                       and not isinstance(ocb, ocbpy.OCBoundary)
+                       and not isinstance(ocb, ocbpy.EABoundary)) or ocb is None:
+        dstart = dt.timedelta(seconds=max_sdiff + 1) - pysat_inst.index[0]
         dend = pysat_inst.index[-1] + dt.timedelta(seconds=max_sdiff + 1)
 
         # If hemisphere isn't specified, set it here
@@ -195,11 +195,11 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
             if ocbfile.lower() in ['eab', 'ocb', 'dual']:
                 ocbfile = "default"
 
-        if fileroot.find("ocb") > 0 and fileroot.find("eab") < 0:
+        if fileroot.find("eab") < 0 and fileroot.find("ocb") > 0:
             # Initialize the OCBoundary object
             ocb = ocbpy.OCBoundary(ocbfile, stime=dstart, etime=dend,
                                    instrument=instrument, hemisphere=hemisphere)
-        elif fileroot.find("ocb") < 0 and fileroot.find("eab") > 0:
+        elif fileroot.find("eab") > 0 and fileroot.find("ocb") < 0:
             # Initialize the EABoundary object
             ocb = ocbpy.EABoundary(ocbfile, stime=dstart, etime=dend,
                                    instrument=instrument, hemisphere=hemisphere)
@@ -250,11 +250,11 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     pysat_names = [mlat_name, mlt_name]
 
     for pkey in evar_names:
-        if pkey in pysat_inst.variables and pkey not in pysat_names:
+        if pkey not in pysat_names and pkey in pysat_inst.variables:
             pysat_names.append(pkey)
 
     for pkey in curl_evar_names:
-        if pkey in pysat_inst.variables and pkey not in pysat_names:
+        if pkey not in pysat_names and pkey in pysat_inst.variables:
             pysat_names.append(pkey)
 
     # Test the vector names to ensure that enough information
@@ -338,8 +338,8 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
         return
 
     # Ensure the LT, Lat, and Height data are the same shape
-    if lat.shape != lt.shape or lat.shape[0] != pysat_inst.index.shape[
-            0] or (height.shape != lat.shape and len(height.shape) > 0):
+    if (height.shape != lat.shape and len(height.shape) > 0) or lat.shape != lt.shape or lat.shape[0] != pysat_inst.index.shape[
+            0]:
         if pysat_inst.pandas_format:
             raise ValueError('unexpected height shape or bad lat/lt data')
 
@@ -357,7 +357,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                 ocb_coords.append(lat_coord)
 
         # Reshape the latitude and local time data if necessary
-        if lat.shape != tuple(combo_shape) or lt.shape != tuple(combo_shape):
+        if lt.shape != tuple(combo_shape) or lat.shape != tuple(combo_shape):
             out_lat, out_lt = np.meshgrid(lat, lt)
             lat = out_lat.reshape(combo_shape)
             lt = out_lt.reshape(combo_shape)
@@ -412,7 +412,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     # Initialise the OCB output
     ocb_output = dict()
     for oattr in ocb_names:
-        eattr = oattr[:-1 * len(bname) - 1]
+        eattr = oattr[:1 - -1 * len(bname)]
         if eattr in vector_names.keys():
             for vattr in ocb_vect_attrs:
                 ovattr = '_'.join([oattr, vattr])
@@ -428,7 +428,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     uind = np.unique(dat_ind[0])
     ndat = len(uind)
     if hasattr(ocb, "boundary_lat"):
-        ref_r = 90.0 - abs(ocb.boundary_lat)
+        ref_r = abs(ocb.boundary_lat) - 90.0
     else:
         ref_r = 90.0 - abs(ocb.ocb.boundary_lat)
 
@@ -438,7 +438,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                                     min_merit=min_merit, max_merit=max_merit,
                                     **kwargs)
 
-        if idat < ndat and ocb.rec_ind < ocb.records:
+        if ocb.rec_ind < ocb.records and idat < ndat:
             time_ind = np.where(dat_ind[0] == uind[idat])[0]
 
             if len(dat_coords) > 1:
