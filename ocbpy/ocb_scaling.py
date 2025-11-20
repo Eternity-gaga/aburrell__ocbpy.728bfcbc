@@ -583,7 +583,7 @@ class VectorData(object):
 
     @lat.setter
     def lat(self, lat):
-        # Set the boundary latitude value and ensure the shape is correct
+        """Set the vector latitude in degrees and ensure the shape is correct."""
         self._dat_attr_setter('_lat', lat)
         return
 
