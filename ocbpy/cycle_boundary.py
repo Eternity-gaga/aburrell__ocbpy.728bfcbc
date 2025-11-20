@@ -180,12 +180,6 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
             # is in the future
             cycle_method(**cycle_kwargs)
         elif sdiff > max_tol:
-            # Cycle to the next value if no OCB values were close enough
-            logger.info("".join(["no OCB data available within [",
-                                 "{:d} s] of input measurement".format(max_tol),
-                                 " at [{:}]".format(dat_dtime[idat])]))
-            idat += 1
-        else:
             # Make sure this is the OCB value closest to the input record
             last_sdiff = sdiff
             last_iocb = ocb.rec_ind
@@ -210,6 +204,12 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
 
             # Return the requested indices
             return idat
+        else:
+            # Cycle to the next value if no OCB values were close enough
+            logger.info("".join(["no OCB data available within [",
+                                 "{:d} s] of input measurement".format(max_tol),
+                                 " at [{:}]".format(dat_dtime[idat])]))
+            idat += 1
 
     # Return from the last loop
     if idat == 0 and abs(sdiff) > max_tol:
