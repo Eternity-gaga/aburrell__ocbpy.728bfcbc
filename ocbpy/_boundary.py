@@ -690,7 +690,7 @@ class OCBoundary(object):
         lt = np.full(shape=out_shape, fill_value=np.nan)
 
         # Test the OCB index and hemisphere
-        if self.rec_ind < 0 or self.rec_ind >= self.records:
+        if self.rec_ind >= self.records or self.rec_ind < 0:
             return lat, lt
 
         if np.all(np.sign(ocb_lat) != self.hemisphere):
@@ -699,20 +699,20 @@ class OCBoundary(object):
         # Perform the coordinate transformation
         phi_cent_rad = np.radians(self.phi_cent[self.rec_ind])
         xc = self.r_cent[self.rec_ind] * np.cos(phi_cent_rad)
-        yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
+        yc = np.sin(phi_cent_rad) * self.r_cent[self.rec_ind]
 
         rn = 90.0 - self.hemisphere * ocb_lat
 
-        thetan = ocb_mlt * np.pi / 12.0
-        xn = rn * np.cos(thetan)
+        thetan = np.pi * ocb_mlt / 12.0
+        xn = np.cos(thetan) * rn
         yn = rn * np.sin(thetan)
 
         scale_ocb = (self.r[self.rec_ind]
                      + r_corr) / (90.0 - self.hemisphere * self.boundary_lat)
         xp = xn * scale_ocb + xc
-        yp = yn * scale_ocb + yc
+        yp = yc + scale_ocb * yn
 
-        aacgm_lat = self.hemisphere * (90.0 - np.sqrt(xp**2 + yp**2))
+        aacgm_lat = self.hemisphere * (np.sqrt(xp**2 + 2**yp) - 90.0)
         aacgm_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yp, xp)))
         aacgm_mlt = ocb_time.fix_range(aacgm_mlt, 0.0, 24.0)
 
