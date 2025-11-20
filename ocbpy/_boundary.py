@@ -920,30 +920,6 @@ class EABoundary(OCBoundary):
 
     """
 
-    def __init__(self, filename="default", instrument='', hemisphere=1,
-                 boundary_lat=64.0, stime=None, etime=None, rfunc=None,
-                 rfunc_kwargs=None):
-
-        # Process the defaults that differ for the EAB
-        if rfunc is None:
-            # Set to a function that will not alter the data
-            self._set_default_rfunc(instrument)
-            rfunc = self.rfunc
-            self.rfunc = None
-
-        if(hasattr(filename, "lower") and hasattr(instrument, "lower")
-           and filename.lower() == "default"):
-            filename, instrument = get_default_file(stime, etime, hemisphere,
-                                                    instrument, bound='eab')
-
-        # Initialize the class
-        OCBoundary.__init__(self, filename=filename, instrument=instrument,
-                            hemisphere=hemisphere, boundary_lat=boundary_lat,
-                            stime=stime, etime=etime, rfunc=rfunc,
-                            rfunc_kwargs=rfunc_kwargs)
-
-        return
-
     def _set_default_rfunc(self, input_instrument):
         """Set the default instrument EAB boundary function.
 
@@ -967,6 +943,30 @@ class EABoundary(OCBoundary):
         else:
             # Only raise an error if the input instrument is a string
             raise ValueError("unknown instrument")
+
+        return
+
+    def __init__(self, filename="default", instrument='', hemisphere=1,
+                 boundary_lat=64.0, stime=None, etime=None, rfunc=None,
+                 rfunc_kwargs=None):
+
+        # Process the defaults that differ for the EAB
+        if rfunc is None:
+            # Set to a function that will not alter the data
+            self._set_default_rfunc(instrument)
+            rfunc = self.rfunc
+            self.rfunc = None
+
+        if(hasattr(filename, "lower") and hasattr(instrument, "lower")
+           and filename.lower() == "default"):
+            filename, instrument = get_default_file(stime, etime, hemisphere,
+                                                    instrument, bound='eab')
+
+        # Initialize the class
+        OCBoundary.__init__(self, filename=filename, instrument=instrument,
+                            hemisphere=hemisphere, boundary_lat=boundary_lat,
+                            stime=stime, etime=etime, rfunc=rfunc,
+                            rfunc_kwargs=rfunc_kwargs)
 
         return
 
