@@ -561,6 +561,7 @@ class VectorData(object):
 
     @ocb_mlt.setter
     def ocb_mlt(self, ocb_mlt):
+        """Boundary magnetic local time in hours."""
         # Set the boundary MLT value and ensure the shape is correct
         self._ocb_attr_setter('_ocb_mlt', ocb_mlt)
         return
