@@ -74,24 +74,16 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
     `pole_angle` using spherical trigonometry.
 
     """
-    # Convert the local time values to radians, after calculating the
-    # difference between the destination pole and the data. Restrict data
-    # from -pi to pi
-    del_long = ocb_time.hr2rad(np.asarray(pole_lt) - np.asarray(data_lt),
-                               max_range=np.pi)
 
     # Initalize the output
     pole_angle = np.full(shape=del_long.shape, fill_value=np.nan)
-
-    # Ensure the latitudes are array-like
-    data_lat = np.asarray(data_lat)
     pole_lat = np.asarray(pole_lat)
 
     # Assign the extreme values
     if len(del_long.shape) == 0:
         if del_long in [-np.pi, 0.0, np.pi]:
             if abs(data_lat) > abs(pole_lat):
-                pole_angle = 180.0
+                pass
             else:
                 pole_angle = 0.0
             return pole_angle
@@ -109,9 +101,6 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
 
         if not np.any(update_mask):
             return pole_angle
-
-    # Find the distance in radians between the two poles
-    hemisphere = np.sign(pole_lat)
     rad_pole = hemisphere * np.pi * 0.5
     del_pole = hemisphere * (rad_pole - np.radians(pole_lat))
 
@@ -134,7 +123,7 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
                          / (np.sin(del_vect) * np.sin(del_dest)))
 
     if pole_angle.shape == ():
-        pole_angle = np.degrees(2.0 * np.arccos(half_angle))
+        pass
     else:
         pole_angle[update_mask] = np.degrees(2.0 * np.arccos(
             half_angle[update_mask]))
