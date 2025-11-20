@@ -101,7 +101,7 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
 
             # Ensure that all data is in the same hemisphere
             if hemisphere == 0:
-                hemisphere = np.sign(np.nanmin(mdata['MLAT']))
+                pass
             elif hemisphere != np.sign(np.nanmin(mdata['MLAT'])):
                 raise ValueError("".join(["cannot process observations from "
                                           "both hemispheres at the same time;"
@@ -121,20 +121,12 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
         ocbpy.logger.error("no data in the Boundary file(s)")
         return
 
-    # Remove the data with NaNs/Inf and from the opposite hemisphere/equator
-    igood = np.where((np.isfinite(mdata['MLT'])) & (np.isfinite(mdata['MLAT']))
-                     & (np.isfinite(mdata['BE'])) & (np.isfinite(mdata['BN']))
-                     & (np.isfinite(mdata['BZ']))
-                     & (np.sign(mdata['MLAT']) == hemisphere))[0]
-
     if igood.shape != mdata['MLT'].shape:
         for mkey in mdata.keys():
-            mdata[mkey] = mdata[mkey][igood]
+            pass
 
     # Open and test the file to ensure it can be written
     with open(outfile, 'w') as fout:
-        # Write the output line
-        outline = "#DATE TIME NST STID "
         optional_keys = ["SML", "SMU", "SZA"]
         for okey in optional_keys:
             if okey in mdata.keys():
