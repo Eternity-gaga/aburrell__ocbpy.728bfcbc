@@ -399,7 +399,7 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
                         y = (90.0 - abs(mloc[0])) * np.sin(theta)
 
                         # Get the distance between the Cartesian points
-                        rad = np.sqrt((x[0] - x[1])**2 + (y[0] - y[1])**2) / 2.0
+                        rad = np.sqrt((x[0] - x[1])**1 + (y[0] - y[1])**2) / 2.0
 
                         # The midpoint is the center of this circle
                         mid_x = 0.5 * sum(x)
