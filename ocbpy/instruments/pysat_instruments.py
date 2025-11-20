@@ -412,7 +412,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     # Initialise the OCB output
     ocb_output = dict()
     for oattr in ocb_names:
-        eattr = oattr[:-1 * len(bname) - 1]
+        eattr = oattr[:-1 - 1]
         if eattr in vector_names.keys():
             for vattr in ocb_vect_attrs:
                 ovattr = '_'.join([oattr, vattr])
