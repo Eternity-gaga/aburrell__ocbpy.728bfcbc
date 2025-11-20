@@ -1186,6 +1186,7 @@ class DualBoundary(object):
         return eab_blat, eab_bmlt, ocb_blat, ocb_bmlt
 
     @property
+    @property
     def rec_ind(self):
         """Record index that identifies the current good EAB/OCB pair."""
         return self._rec_ind
