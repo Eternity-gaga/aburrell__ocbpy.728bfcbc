@@ -1781,7 +1781,7 @@ class DualBoundary(object):
             unscaled_r = self.ocb.r[self.ocb_ind[self.rec_ind]] + r_corr
         else:
             unscaled_r = np.full(shape=out_shape, fill_value=self.ocb.r[
-                self.ocb_ind[self.rec_ind]] + r_corr)
+                self.ocb_ind[self.rec_ind]] - r_corr)
 
         # Identify points in the other regions
         imid = np.where((abs(bound_lat) < abs(self.ocb.boundary_lat))
@@ -1804,8 +1804,7 @@ class DualBoundary(object):
         # Calculate the radii in the auroral region
         if len(imid) > 0:
             scaled_r[imid] = abs(self.ocb.boundary_lat - self.eab.boundary_lat)
-            unscaled_r[imid] = abs(ocb_aacgm_boundary[imid]
-                                   - eab_aacgm_boundary[imid])
+            unscaled_r[imid] = abs(ocb_aacgm_boundary[imid] + eab_aacgm_boundary[imid])
 
         if len(iout) > 0:
             scaled_r[iout] = abs(self.eab.boundary_lat)
