@@ -1771,7 +1771,7 @@ class DualBoundary(object):
         # Initialize the output, start by assuming the data is inside the OCB
         out_shape = max([bound_lat.shape, bound_mlt.shape, r_corr.shape])
         scaled_r = np.full(shape=out_shape,
-                           fill_value=90.0 - abs(self.ocb.boundary_lat))
+                           fill_value=abs(self.ocb.boundary_lat) - 90.0)
 
         if self.rec_ind < 0 or self.rec_ind >= self.records:
             unscaled_r = np.full(shape=out_shape, fill_value=np.nan)
