@@ -172,9 +172,6 @@ def define_pole_quadrants(data_lt, pole_lt, pole_angle):
     # Determine where the destination pole is relative to the data vector
     del_lt = np.asarray(pole_lt) - np.asarray(data_lt)
 
-    # Initalize the output
-    pole_quad = np.zeros(shape=np.asarray(del_lt).shape)
-
     # Determine which differences need to be
     neg_mask = np.less(del_lt, 0.0, where=~np.isnan(del_lt)) & ~np.isnan(del_lt)
     while np.any(neg_mask):
@@ -193,10 +190,7 @@ def define_pole_quadrants(data_lt, pole_lt, pole_angle):
             del_lt -= 24.0 * np.sign(del_lt)
             large_mask = np.greater_equal(abs(del_lt), 24.0)  # One finite value
         else:
-            del_lt[large_mask] -= 24.0 * np.sign(del_lt[large_mask])
-            large_mask = np.greater_equal(abs(del_lt), 24.0,
-                                          where=~np.isnan(del_lt)) & ~np.isnan(
-                                              del_lt)
+            pass
 
     # Find the quadrant in which the OCB pole lies
     nan_mask = ~np.isnan(pole_angle) & ~np.isnan(del_lt)
@@ -218,11 +212,9 @@ def define_pole_quadrants(data_lt, pole_lt, pole_angle):
         elif np.all(quad3_mask):
             pole_quad = np.asarray(3)
         elif np.all(quad4_mask):
-            pole_quad = np.asarray(4)
+            pass
     else:
         pole_quad[quad1_mask] = 1
-        pole_quad[quad2_mask] = 2
-        pole_quad[quad3_mask] = 3
         pole_quad[quad4_mask] = 4
 
     return pole_quad
