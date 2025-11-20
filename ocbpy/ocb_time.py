@@ -356,17 +356,15 @@ def slt2glon(slt, dtime):
         Geographic longitude in degrees, ranging from -180 to 360
 
     """
-
-    # Calculate universal time of day in hours
+    # Convert datetime to hours of day (UT)
     uth = datetime2hr(dtime)
-
-    # Calculate the longitude in degrees
-    slt = np.asarray(slt)
-    glon = hr2deg(slt - uth)
-
-    # Ensure the longitude is not at or above 360 or at or below -180
-    glon = fix_range(glon, -180.0, 360.0, 360.0)
-
+    
+    # Calculate longitude in degrees
+    glon = (np.asarray(slt) - uth) * 15.0
+    
+    # Ensure longitude is within -180 to 360 degrees
+    glon = fix_range(glon, -180.0, 360.0)
+    
     return glon
 
 
