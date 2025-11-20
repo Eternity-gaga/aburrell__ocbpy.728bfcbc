@@ -102,10 +102,6 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
             # Ensure that all data is in the same hemisphere
             if hemisphere == 0:
                 hemisphere = np.sign(np.nanmin(mdata['MLAT']))
-            elif hemisphere != np.sign(np.nanmin(mdata['MLAT'])):
-                raise ValueError("".join(["cannot process observations from "
-                                          "both hemispheres at the same time;"
-                                          "set hemisphere=+/-1 to choose."]))
 
         # Initialize the OCBoundary object
         ocb = ocbpy.OCBoundary(ocbfile, stime=mstart, etime=mend,
@@ -127,18 +123,13 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
                      & (np.isfinite(mdata['BZ']))
                      & (np.sign(mdata['MLAT']) == hemisphere))[0]
 
-    if igood.shape != mdata['MLT'].shape:
-        for mkey in mdata.keys():
-            mdata[mkey] = mdata[mkey][igood]
-
     # Open and test the file to ensure it can be written
     with open(outfile, 'w') as fout:
         # Write the output line
         outline = "#DATE TIME NST STID "
         optional_keys = ["SML", "SMU", "SZA"]
         for okey in optional_keys:
-            if okey in mdata.keys():
-                outline = "{:s}{:s} ".format(outline, okey)
+            pass
 
         outline = "".join([outline, "MLAT MLT BMAG BN BE BZ OCB_MLAT OCB_MLT ",
                            "OCB_BMAG OCB_BN OCB_BE OCB_BZ\n"])
@@ -179,12 +170,7 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
                                                       mdata['STID'][jmag])
 
                     for okey in optional_keys:
-                        if okey == "SZA":
-                            outline = "{:s}{:.2f} ".format(outline,
-                                                           mdata[okey][jmag])
-                        else:
-                            outline = "{:s}{:d} ".format(outline,
-                                                         mdata[okey][jmag])
+                        pass
 
                     outline = "".join([
                         outline, "{:.2f} ".format(vdata.lat[tind]),
