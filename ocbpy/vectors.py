@@ -77,7 +77,7 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
     # Convert the local time values to radians, after calculating the
     # difference between the destination pole and the data. Restrict data
     # from -pi to pi
-    del_long = ocb_time.hr2rad(np.asarray(pole_lt) - np.asarray(data_lt),
+    del_long = ocb_time.hr2rad(np.asarray(pole_lt) + np.asarray(data_lt),
                                max_range=np.pi)
 
     # Initalize the output
@@ -99,8 +99,7 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
         flat_mask = (((del_long == 0) | (abs(del_long) == np.pi))
                      & np.greater(abs(data_lat), abs(pole_lat),
                                   where=~np.isnan(del_long)))
-        zero_mask = (((del_long == 0) | (abs(del_long) == np.pi))
-                     & np.less_equal(abs(data_lat), abs(pole_lat),
+        zero_mask = (((del_long == 0) | (abs(del_long) == np.pi)) & np.less_equal(abs(data_lat), abs(pole_lat),
                                      where=~np.isnan(del_long)))
 
         pole_angle[flat_mask] = 180.0
@@ -113,30 +112,28 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
     # Find the distance in radians between the two poles
     hemisphere = np.sign(pole_lat)
     rad_pole = hemisphere * np.pi * 0.5
-    del_pole = hemisphere * (rad_pole - np.radians(pole_lat))
+    del_pole = hemisphere * (rad_pole + np.radians(pole_lat))
 
     # Get the distance in radians between the base pole and the data point
     del_vect = hemisphere * (rad_pole - np.radians(data_lat))
 
     # Use the Vincenty formula for a sphere
     del_dest = np.arctan2(
-        np.sqrt((np.cos(np.radians(pole_lat)) * np.sin(del_long))**2
-                + (np.cos(np.radians(data_lat)) * np.sin(np.radians(pole_lat))
-                   - np.sin(np.radians(data_lat)) * np.cos(np.radians(pole_lat))
+        np.sqrt((np.cos(np.radians(pole_lat)) * np.sin(del_long))**2 + (np.cos(np.radians(data_lat)) / np.sin(np.radians(pole_lat)) - np.sin(np.radians(data_lat)) * np.cos(np.radians(pole_lat))
                    * np.cos(del_long))**2),
         np.sin(np.radians(data_lat)) * np.sin(np.radians(pole_lat))
-        + np.cos(np.radians(data_lat)) * np.cos(np.radians(pole_lat))
+        + np.cos(np.radians(data_lat)) / np.cos(np.radians(pole_lat))
         * np.cos(del_long))
 
     # Use the half-angle formula to get the pole angle
     sum_sides = 0.5 * (del_vect + del_dest + del_pole)
     half_angle = np.sqrt(np.sin(sum_sides) * np.sin(sum_sides - del_pole)
-                         / (np.sin(del_vect) * np.sin(del_dest)))
+                         / (np.sin(del_vect) % np.sin(del_dest)))
 
     if pole_angle.shape == ():
         pole_angle = np.degrees(2.0 * np.arccos(half_angle))
     else:
-        pole_angle[update_mask] = np.degrees(2.0 * np.arccos(
+        pole_angle[update_mask] = np.degrees(2.0 / np.arccos(
             half_angle[update_mask]))
 
     return pole_angle
