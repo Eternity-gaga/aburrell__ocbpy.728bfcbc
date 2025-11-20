@@ -572,7 +572,8 @@ class VectorData(object):
 
     @r_corr.setter
     def r_corr(self, r_corr):
-        # Set the boundary radius correction and ensure the shape is correct
+        """Boundary radius correction in degrees."""
+        # Set the boundary radius correction value and ensure the shape is correct
         self._ocb_attr_setter('_r_corr', r_corr)
         return
 
