@@ -971,7 +971,7 @@ class EABoundary(OCBoundary):
         return
 
 
-class DualBoundary(object):
+class DualBoundary():
     """Object containing EAB and OCB data for dual-boundary coordinates.
 
     Parameters
