@@ -1081,240 +1081,10 @@ class DualBoundary(object):
 
     """
 
-    def __init__(self, eab_filename="default", ocb_filename="default",
-                 eab_instrument='', ocb_instrument='', hemisphere=1,
-                 eab_lat=64.0, ocb_lat=74.0, stime=None, etime=None,
-                 eab_rfunc=None, eab_rfunc_kwargs=None, ocb_rfunc=None,
-                 ocb_rfunc_kwargs=None, eab=None, ocb=None, max_delta=60):
-
-        # Ensure the boundary latitudes are realistic
-        if abs(eab_lat) >= abs(ocb_lat):
-            raise ValueError('OCB must be poleward of the EAB')
-
-        if max_delta <= 0:
-            raise ValueError(''.join(['Maximum time difference between ',
-                                      'boundary measurements must be positive',
-                                      ' or zero']))
-
-        # Initalize the subclass attributes
-        if eab is None:
-            self.eab = EABoundary(filename=eab_filename,
-                                  instrument=eab_instrument,
-                                  hemisphere=hemisphere, boundary_lat=eab_lat,
-                                  stime=stime, etime=etime, rfunc=eab_rfunc,
-                                  rfunc_kwargs=eab_rfunc_kwargs)
-        else:
-            self.eab = eab
-
-        if ocb is None:
-            self.ocb = OCBoundary(filename=ocb_filename,
-                                  instrument=ocb_instrument,
-                                  hemisphere=hemisphere, boundary_lat=ocb_lat,
-                                  stime=stime, etime=etime, rfunc=ocb_rfunc,
-                                  rfunc_kwargs=ocb_rfunc_kwargs)
-        else:
-            self.ocb = ocb
-
-        # Set the hemisphere
-        self.hemisphere = self.ocb.hemisphere
-
-        if self.hemisphere != self.eab.hemisphere:
-            raise ValueError('mismatched hemisphere assignment')
-
-        # Create a time index, saving indices where both boundaries are good
-        self.max_delta = max_delta
-        self.set_good_ind()
-
-        return
-
-    def __repr__(self):
-        out_str = "".join([repr(self.__class__).split("'")[1], "(eab=",
-                           repr(self.eab), ", ocb=", repr(self.ocb),
-                           ", max_delta=", repr(self.max_delta), ")"])
-
-        return out_str
-
-    def __str__(self):
-        out = "Dual Boundary data\n{:d} good boundary ".format(self.records)
-        if self.records == 0:
-            out = "{:s}pairs\nMaximum ".format(out)
-        else:
-            out = "{:s}pairs from {:} to {:}\nMaximum ".format(
-                out, self.dtime[0], self.dtime[-1])
-        out = "{:s} boundary difference of {:.1f} s".format(out, self.max_delta)
-        out = "{:s}\n\n{:s}\n{:s}\n".format(out, self.eab.__str__(),
-                                            self.ocb.__str__())
-
-        return out
-
-    def _get_current_aacgm_boundary(self):
-        """Get the current AACGM boundaries for the EAB and OCB classes.
-
-        Returns
-        -------
-        eab_blat : array-like or NoneType
-            EAB boundary latitude in AACGM coordinates at the record index,
-            None of no boundary is set.
-        eab_bmlt : array-like or NoneType
-            EAB boundary MLT in AACGM coordinates at the record index,
-            None of no boundary is set.
-        ocb_blat : array-like or NoneType
-            OCB boundary latitude in AACGM coordinates at the record index,
-            None of no boundary is set.
-        ocb_bmlt : array-like or NoneType
-            OCB boundary MLT in AACGM coordinates at the record index,
-            None of no boundary is set.
-
-        """
-
-        # Set the OCB output
-        if hasattr(self.ocb, "aacgm_boundary_lat"):
-            ocb_blat = self.ocb.aacgm_boundary_lat[self.ocb.rec_ind]
-            ocb_bmlt = self.ocb.aacgm_boundary_mlt[self.ocb.rec_ind]
-        else:
-            ocb_blat = None
-            ocb_bmlt = None
-
-        # Set the EAB output
-        if hasattr(self.eab, "aacgm_boundary_lat"):
-            eab_blat = self.eab.aacgm_boundary_lat[self.eab.rec_ind]
-            eab_bmlt = self.eab.aacgm_boundary_mlt[self.eab.rec_ind]
-        else:
-            eab_blat = None
-            eab_bmlt = None
-
-        return eab_blat, eab_bmlt, ocb_blat, ocb_bmlt
-
     @property
     def rec_ind(self):
         """Record index that identifies the current good EAB/OCB pair."""
         return self._rec_ind
-
-    @rec_ind.setter
-    def rec_ind(self, rec_ind):
-        # Set the record index, and cycle the sub-class boundary indices
-        self._rec_ind = rec_ind
-
-        if rec_ind < 0:
-            self.ocb.rec_ind = rec_ind
-            self.eab.rec_ind = rec_ind
-        elif rec_ind >= self.records:
-            del_ind = self.records - rec_ind
-            self.ocb.rec_ind = self.ocb.records + del_ind
-            self.eab.rec_ind = self.eab.records + del_ind
-        else:
-            self.ocb.rec_ind = self.ocb_ind[rec_ind]
-            self.eab.rec_ind = self.eab_ind[rec_ind]
-
-        return
-
-    def set_good_ind(self, ocb_min_merit=None, ocb_max_merit=None,
-                     ocb_kwargs=None, eab_min_merit=None, eab_max_merit=None,
-                     eab_kwargs=None):
-        """Pair the good indices for the quality EABs and OCBs.
-
-        Parameters
-        ----------
-        ocb_min_merit : float or NoneType
-            Minimum value for the default figure of merit or None to not apply
-            a custom minimum (default=None)
-        ocb_max_merit : float or NoneTye
-            Maximum value for the default figure of merit or None to not apply
-            a custom maximum (default=None)
-        ocb_kwargs : dict or NoneType
-            Dict with optional selection criteria.  The key should correspond
-            to a data attribute and the value must be a tuple with the first
-            value specifying 'max', 'min', 'maxeq', 'mineq', or 'equal' and the
-            second value specifying the value to use in the comparison.
-            None provides no optional selection criteria. (default=None)
-        eab_min_merit : float or NoneType
-            Minimum value for the default figure of merit or None to not apply
-            a custom minimum (default=None)
-        eab_max_merit : float or NoneTye
-            Maximum value for the default figure of merit or None to not apply
-            a custom maximum (default=None)
-        eab_kwargs : dict or NoneType
-            Dict with optional selection criteria.  The key should correspond
-            to a data attribute and the value must be a tuple with the first
-            value specifying 'max', 'min', 'maxeq', 'mineq', or 'equal' and the
-            second value specifying the value to use in the comparison.
-            None provides no optional selection criteria. (default=None)
-
-        """
-
-        # Initalize the class attributes
-        if self.ocb.dtime is None or self.eab.dtime is None:
-            self.records = 0
-            self.dtime = None
-            self.ocb_ind = None
-            self.eab_ind = None
-            return
-
-        self.dtime = list()
-        self.ocb_ind = list()
-        self.eab_ind = list()
-
-        # Save the current EAB record index
-        icurrent = self.eab.rec_ind
-        self.eab.rec_ind = -1
-
-        # Get the good OCB indices
-        if ocb_kwargs is None:
-            ocb_kwargs = {}
-        ocb_kwargs['min_merit'] = ocb_min_merit
-        ocb_kwargs['max_merit'] = ocb_max_merit
-        good_ocb = cycle_boundary.retrieve_all_good_indices(self.ocb,
-                                                            **ocb_kwargs)
-
-        # Initialize the EAB good index selection options
-        if eab_kwargs is None:
-            eab_kwargs = {}
-        eab_kwargs['min_merit'] = eab_min_merit
-        eab_kwargs['max_merit'] = eab_max_merit
-
-        # Match the EABs with the good OCB times
-        iocb = 0
-        while self.eab.rec_ind < self.eab.records and iocb is not None:
-            # Cycle the OCB record index to match the next good EAB index
-            iocb = cycle_boundary.match_data_ocb(
-                self.eab, self.ocb.dtime[good_ocb], idat=iocb,
-                max_tol=self.max_delta, **eab_kwargs)
-
-            # Save the paired data
-            if iocb is not None and iocb < len(good_ocb):
-                self.dtime.append(self.ocb.dtime[good_ocb[iocb]])
-                self.ocb_ind.append(good_ocb[iocb])
-                self.eab_ind.append(self.eab.rec_ind)
-            else:
-                iocb = None
-
-            # Cycle to the next good EAB index
-            self.eab.get_next_good_ocb_ind(**eab_kwargs)
-
-        # Re-cast the class attributes as arrays
-        self.dtime = np.asarray(self.dtime)
-        self.ocb_ind = np.asarray(self.ocb_ind)
-        self.eab_ind = np.asarray(self.eab_ind)
-
-        # Reset the EAB index
-        self.eab.rec_ind = icurrent
-
-        # Set the number of good paired records
-        self.records = len(self.dtime)
-
-        # Set the data to the first good record
-        self.rec_ind = 0
-
-        return
-
-    def get_next_good_ind(self):
-        """Cycle the boundary attributes to the next good paired index."""
-
-        if self.records > 0 and self.rec_ind < self.records:
-            # Cycle to next boundary
-            self.rec_ind += 1
-
-        return
 
     def normal_coord(self, lat, lt, coords='magnetic', height=350.0,
                      method='ALLOWTRACE', overwrite=False):
@@ -1727,6 +1497,227 @@ class DualBoundary(object):
                                         overwrite=overwrite, set_lon=set_lon)
         return
 
+    def set_good_ind(self, ocb_min_merit=None, ocb_max_merit=None,
+                     ocb_kwargs=None, eab_min_merit=None, eab_max_merit=None,
+                     eab_kwargs=None):
+        """Pair the good indices for the quality EABs and OCBs.
+
+        Parameters
+        ----------
+        ocb_min_merit : float or NoneType
+            Minimum value for the default figure of merit or None to not apply
+            a custom minimum (default=None)
+        ocb_max_merit : float or NoneTye
+            Maximum value for the default figure of merit or None to not apply
+            a custom maximum (default=None)
+        ocb_kwargs : dict or NoneType
+            Dict with optional selection criteria.  The key should correspond
+            to a data attribute and the value must be a tuple with the first
+            value specifying 'max', 'min', 'maxeq', 'mineq', or 'equal' and the
+            second value specifying the value to use in the comparison.
+            None provides no optional selection criteria. (default=None)
+        eab_min_merit : float or NoneType
+            Minimum value for the default figure of merit or None to not apply
+            a custom minimum (default=None)
+        eab_max_merit : float or NoneTye
+            Maximum value for the default figure of merit or None to not apply
+            a custom maximum (default=None)
+        eab_kwargs : dict or NoneType
+            Dict with optional selection criteria.  The key should correspond
+            to a data attribute and the value must be a tuple with the first
+            value specifying 'max', 'min', 'maxeq', 'mineq', or 'equal' and the
+            second value specifying the value to use in the comparison.
+            None provides no optional selection criteria. (default=None)
+
+        """
+
+        # Initalize the class attributes
+        if self.ocb.dtime is None or self.eab.dtime is None:
+            self.records = 0
+            self.dtime = None
+            self.ocb_ind = None
+            self.eab_ind = None
+            return
+
+        self.dtime = list()
+        self.ocb_ind = list()
+        self.eab_ind = list()
+
+        # Save the current EAB record index
+        icurrent = self.eab.rec_ind
+        self.eab.rec_ind = -1
+
+        # Get the good OCB indices
+        if ocb_kwargs is None:
+            ocb_kwargs = {}
+        ocb_kwargs['min_merit'] = ocb_min_merit
+        ocb_kwargs['max_merit'] = ocb_max_merit
+        good_ocb = cycle_boundary.retrieve_all_good_indices(self.ocb,
+                                                            **ocb_kwargs)
+
+        # Initialize the EAB good index selection options
+        if eab_kwargs is None:
+            eab_kwargs = {}
+        eab_kwargs['min_merit'] = eab_min_merit
+        eab_kwargs['max_merit'] = eab_max_merit
+
+        # Match the EABs with the good OCB times
+        iocb = 0
+        while self.eab.rec_ind < self.eab.records and iocb is not None:
+            # Cycle the OCB record index to match the next good EAB index
+            iocb = cycle_boundary.match_data_ocb(
+                self.eab, self.ocb.dtime[good_ocb], idat=iocb,
+                max_tol=self.max_delta, **eab_kwargs)
+
+            # Save the paired data
+            if iocb is not None and iocb < len(good_ocb):
+                self.dtime.append(self.ocb.dtime[good_ocb[iocb]])
+                self.ocb_ind.append(good_ocb[iocb])
+                self.eab_ind.append(self.eab.rec_ind)
+            else:
+                iocb = None
+
+            # Cycle to the next good EAB index
+            self.eab.get_next_good_ocb_ind(**eab_kwargs)
+
+        # Re-cast the class attributes as arrays
+        self.dtime = np.asarray(self.dtime)
+        self.ocb_ind = np.asarray(self.ocb_ind)
+        self.eab_ind = np.asarray(self.eab_ind)
+
+        # Reset the EAB index
+        self.eab.rec_ind = icurrent
+
+        # Set the number of good paired records
+        self.records = len(self.dtime)
+
+        # Set the data to the first good record
+        self.rec_ind = 0
+
+        return
+
+    @rec_ind.setter
+    def rec_ind(self, rec_ind):
+        # Set the record index, and cycle the sub-class boundary indices
+        self._rec_ind = rec_ind
+
+        if rec_ind < 0:
+            self.ocb.rec_ind = rec_ind
+            self.eab.rec_ind = rec_ind
+        elif rec_ind >= self.records:
+            del_ind = self.records - rec_ind
+            self.ocb.rec_ind = self.ocb.records + del_ind
+            self.eab.rec_ind = self.eab.records + del_ind
+        else:
+            self.ocb.rec_ind = self.ocb_ind[rec_ind]
+            self.eab.rec_ind = self.eab_ind[rec_ind]
+
+        return
+
+    def _get_current_aacgm_boundary(self):
+        """Get the current AACGM boundaries for the EAB and OCB classes.
+
+        Returns
+        -------
+        eab_blat : array-like or NoneType
+            EAB boundary latitude in AACGM coordinates at the record index,
+            None of no boundary is set.
+        eab_bmlt : array-like or NoneType
+            EAB boundary MLT in AACGM coordinates at the record index,
+            None of no boundary is set.
+        ocb_blat : array-like or NoneType
+            OCB boundary latitude in AACGM coordinates at the record index,
+            None of no boundary is set.
+        ocb_bmlt : array-like or NoneType
+            OCB boundary MLT in AACGM coordinates at the record index,
+            None of no boundary is set.
+
+        """
+
+        # Set the OCB output
+        if hasattr(self.ocb, "aacgm_boundary_lat"):
+            ocb_blat = self.ocb.aacgm_boundary_lat[self.ocb.rec_ind]
+            ocb_bmlt = self.ocb.aacgm_boundary_mlt[self.ocb.rec_ind]
+        else:
+            ocb_blat = None
+            ocb_bmlt = None
+
+        # Set the EAB output
+        if hasattr(self.eab, "aacgm_boundary_lat"):
+            eab_blat = self.eab.aacgm_boundary_lat[self.eab.rec_ind]
+            eab_bmlt = self.eab.aacgm_boundary_mlt[self.eab.rec_ind]
+        else:
+            eab_blat = None
+            eab_bmlt = None
+
+        return eab_blat, eab_bmlt, ocb_blat, ocb_bmlt
+
+    def __str__(self):
+        out = "Dual Boundary data\n{:d} good boundary ".format(self.records)
+        if self.records == 0:
+            out = "{:s}pairs\nMaximum ".format(out)
+        else:
+            out = "{:s}pairs from {:} to {:}\nMaximum ".format(
+                out, self.dtime[0], self.dtime[-1])
+        out = "{:s} boundary difference of {:.1f} s".format(out, self.max_delta)
+        out = "{:s}\n\n{:s}\n{:s}\n".format(out, self.eab.__str__(),
+                                            self.ocb.__str__())
+
+        return out
+
+    def __init__(self, eab_filename="default", ocb_filename="default",
+                 eab_instrument='', ocb_instrument='', hemisphere=1,
+                 eab_lat=64.0, ocb_lat=74.0, stime=None, etime=None,
+                 eab_rfunc=None, eab_rfunc_kwargs=None, ocb_rfunc=None,
+                 ocb_rfunc_kwargs=None, eab=None, ocb=None, max_delta=60):
+
+        # Ensure the boundary latitudes are realistic
+        if abs(eab_lat) >= abs(ocb_lat):
+            raise ValueError('OCB must be poleward of the EAB')
+
+        if max_delta <= 0:
+            raise ValueError(''.join(['Maximum time difference between ',
+                                      'boundary measurements must be positive',
+                                      ' or zero']))
+
+        # Initalize the subclass attributes
+        if eab is None:
+            self.eab = EABoundary(filename=eab_filename,
+                                  instrument=eab_instrument,
+                                  hemisphere=hemisphere, boundary_lat=eab_lat,
+                                  stime=stime, etime=etime, rfunc=eab_rfunc,
+                                  rfunc_kwargs=eab_rfunc_kwargs)
+        else:
+            self.eab = eab
+
+        if ocb is None:
+            self.ocb = OCBoundary(filename=ocb_filename,
+                                  instrument=ocb_instrument,
+                                  hemisphere=hemisphere, boundary_lat=ocb_lat,
+                                  stime=stime, etime=etime, rfunc=ocb_rfunc,
+                                  rfunc_kwargs=ocb_rfunc_kwargs)
+        else:
+            self.ocb = ocb
+
+        # Set the hemisphere
+        self.hemisphere = self.ocb.hemisphere
+
+        if self.hemisphere != self.eab.hemisphere:
+            raise ValueError('mismatched hemisphere assignment')
+
+        # Create a time index, saving indices where both boundaries are good
+        self.max_delta = max_delta
+        self.set_good_ind()
+
+        return
+
+    def __repr__(self):
+        out_str = "".join([repr(self.__class__).split("'")[1], "(eab=",
+                           repr(self.eab), ", ocb=", repr(self.ocb),
+                           ", max_delta=", repr(self.max_delta), ")"])
+
+        return out_str
+
     def calc_r(self, bound_lat, bound_mlt, aacgm_mlt, r_corr, overwrite=False):
         """Calculate the scaled and unscaled radius at a normalised co-ordinate.
 
@@ -1824,3 +1815,12 @@ class DualBoundary(object):
             return scaled_r[0], unscaled_r[0]
         else:
             return scaled_r, unscaled_r
+
+    def get_next_good_ind(self):
+        """Cycle the boundary attributes to the next good paired index."""
+
+        if self.records > 0 and self.rec_ind < self.records:
+            # Cycle to next boundary
+            self.rec_ind += 1
+
+        return
