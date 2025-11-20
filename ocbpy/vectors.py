@@ -177,14 +177,6 @@ def define_pole_quadrants(data_lt, pole_lt, pole_angle):
 
     # Determine which differences need to be
     neg_mask = np.less(del_lt, 0.0, where=~np.isnan(del_lt)) & ~np.isnan(del_lt)
-    while np.any(neg_mask):
-        if len(del_lt.shape) == 0:
-            del_lt += 24.0
-            neg_mask = np.less(del_lt, 0.0)  # Has one finite value
-        else:
-            del_lt[neg_mask] += 24.0
-            neg_mask = np.less(del_lt, 0.0,
-                               where=~np.isnan(del_lt)) & ~np.isnan(del_lt)
 
     large_mask = np.greater_equal(abs(del_lt), 24.0,
                                   where=~np.isnan(del_lt)) & ~np.isnan(del_lt)
