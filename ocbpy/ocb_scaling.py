@@ -408,29 +408,31 @@ class VectorData(object):
             If mismatches in the attribute shapes are encountered
 
         """
-        # Test the OCB input shape
-        oshapes = list()
-        for oshape in [self.ocb_lat.shape, self.ocb_mlt.shape,
-                       self.r_corr.shape]:
-            if oshape not in oshapes:
-                oshapes.append(oshape)
+        # Get the required boundary shapes
+        bshapes = list()
+        for bshape in [self.ocb_lat.shape, self.ocb_mlt.shape, self.r_corr.shape]:
+            if bshape not in bshapes:
+                bshapes.append(bshape)
 
-        oshape = () if len(oshapes) == 0 else max(oshapes)
+        # Evaluate for potential mismatched attributes
+        if len(bshapes) > 2 or (len(bshapes) == 2 and min(bshapes) != ()):
+            raise ValueError('mismatched dimensions for boundary inputs')
 
-        if (self.ocb_ind.shape != () and (oshape == () or np.all(
-                oshape != self.ocb_ind.shape))) or len(oshapes) > 2 or (
-                    len(oshapes) == 2 and len(min(oshapes)) > 0):
-            raise ValueError('OCB index and input shapes mismatched')
+        # Check if boundary attributes need to be expanded to match ocb_ind shape
+        if len(bshapes) > 1 and min(bshapes) == ():
+            if self.ocb_ind.shape == ():
+                raise ValueError('OCB index and input shapes mismatch')
 
-        # Compare and update the vector data shape if needed
-        if self.ocb_ind.shape == ():
-            oshape = self.vshape
-        elif self.dat_ind.shape == ():
-            self.vshape = oshape
-        else:
-            oshape = np.asarray(oshape)
-            if self.vshape.size != oshape.size or oshape != self.vshape:
-                raise ValueError('Mismatched OCB and Vector input shapes')
+            # Boundary inputs need to be the same length as ocb_ind
+            if self.ocb_lat.shape == ():
+                self.ocb_lat = np.full(shape=self.ocb_ind.shape,
+                                      fill_value=self.ocb_lat)
+            if self.ocb_mlt.shape == ():
+                self.ocb_mlt = np.full(shape=self.ocb_ind.shape,
+                                      fill_value=self.ocb_mlt)
+            if self.r_corr.shape == ():
+                self.r_corr = np.full(shape=self.ocb_ind.shape,
+                                      fill_value=self.r_corr)
         return
 
     def _assign_normal_coord_output(self, out_coord, ind=None):
