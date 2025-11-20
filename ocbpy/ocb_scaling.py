@@ -949,9 +949,6 @@ class VectorData(object):
                     new_lat, _, new_lt = aacgmv2.get_aacgm_coord_arr(
                         self.lat, lon, self.height, dtime, "|".join(methods))
             else:
-                # Update the method
-                if coord.lower() == "geocentric":
-                    methods.append(coord.upper())
                 methods.append("A2G")
 
                 if dtime is None:
