@@ -103,18 +103,16 @@ def yyddd_to_date(yyddd):
         Datetime object containing date information
 
     """
-    if not isinstance(yyddd, str):
-        raise ValueError("YYDDD must be a string")
-
-    # Remove any decimal data
-    yyddd = yyddd.split(".")[0]
-
-    # Select the year
-    year = int(yyddd[:-3]) + 1900
-
-    # Format the datetime string
-    dtime = dt.datetime.strptime("{:d} {:s}".format(year, yyddd[-3:]), "%Y %j")
-
+    # Extract years since 1900 (first 2 digits) and convert to integer
+    yy = int(yyddd[:2])
+    full_year = 1900 + yy
+    
+    # Extract day of year (last 3 digits) and convert to integer
+    ddd = int(yyddd[2:])
+    
+    # Create datetime object from year and day of year
+    dtime = dt.datetime.strptime(f"{full_year}-{ddd}", "%Y-%j")
+    
     return dtime
 
 
@@ -152,8 +150,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
     try:
         if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
-        else:
             if yyddd is not None:
                 ddate = yyddd_to_date(yyddd)
                 date = ddate.strftime("%Y-%m-%d")
@@ -189,15 +185,17 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                     # Add the microseconds to dtime
                     microsec = np.ceil(microsec * 1.0e6)
                     dtime += dt.timedelta(microseconds=int(microsec))
+        else:
+            dtime = year_soy_to_datetime(year, soy)
 
     except ValueError as verr:
         if(len(verr.args) > 0
            and verr.args[0].startswith('unconverted data remains: ')):
+            raise ValueError(verr)
+        else:
             vsplit = verr.args[0].split(" ")
             dtime = dt.datetime.strptime(str_time[:-(len(vsplit[-1]))],
                                          datetime_fmt)
-        else:
-            raise ValueError(verr)
 
     return dtime
 
@@ -216,13 +214,12 @@ def deg2hr(lon):
         Local time-like value in hours
 
     """
-
     lon = np.asarray(lon)
-    lt = lon / 15.0  # 12 hr/180 deg = 1/15 hr/deg
-
-    # Ensure the local time range is realistic
+    lt = lon / 15.0  # 360 deg/24 hr = 15 deg/hr
+    
+    # Ensure the local time range is realistic (0-24 hours)
     lt = fix_range(lt, 0.0, 24.0)
-
+    
     return lt
 
 
@@ -252,19 +249,12 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     (e.g., -180 to 360) are allowed.
 
     """
-
     lt = np.asarray(lt)
-    lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
-
-    # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
-        min_deg = max_deg - 360.0
-        ocbpy.logger.warning(
-            "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
-                min_deg, max_deg))
-
-    lon = fix_range(lon, min_deg, max_deg, 360)
-
+    lon = lt * 15.0  # 360 deg/24 hr = 15 deg/hr
+    
+    # Ensure the longitude range is realistic
+    lon = fix_range(lon, min_deg, max_deg, 360.0)
+    
     return lon
 
 
@@ -309,13 +299,12 @@ def rad2hr(lon):
         Local time-like value in hours
 
     """
-
     lon = np.asarray(lon)
-    lt = lon * 12.0 / np.pi
-
-    # Ensure the local time range is realistic
+    lt = lon * 12.0 / np.pi  # 12 hours/π radians
+    
+    # Ensure the local time range is realistic (0-24 hours)
     lt = fix_range(lt, 0.0, 24.0)
-
+    
     return lt
 
 
@@ -333,10 +322,18 @@ def datetime2hr(dtime):
         Hours of day, includes fractional hours
 
     """
-
-    uth = dtime.hour + dtime.minute / 60.0 \
-        + (dtime.second + dtime.microsecond * 1.0e-6) / 3600.0
-
+    # Get time components from datetime object
+    hours = dtime.hour
+    minutes = dtime.minute
+    seconds = dtime.second
+    microseconds = dtime.microsecond
+    
+    # Convert all components to hours and sum them
+    uth = (hours + 
+           minutes / 60.0 + 
+           seconds / 3600.0 + 
+           microseconds / 3.6e9)
+    
     return uth
 
 
@@ -434,19 +431,19 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Fix the values, allowing for deviations that are multiples of the
     # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (~np.isnan(fixed_vals)
+            & np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals)))
     while np.any(ibad):
         fixed_vals[ibad] -= val_range
-        ibad = (np.greater_equal(fixed_vals, max_val,
-                                 where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.greater_equal(fixed_vals, max_val,
+                                 where=~np.isnan(fixed_vals)))
 
     ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
             & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals)))
 
     return fixed_vals
