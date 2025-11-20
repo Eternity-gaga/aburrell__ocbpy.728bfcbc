@@ -149,60 +149,6 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
     else:
         ref_r = 90.0 - abs(ocb.ocb.boundary_lat)
 
-    # Open the output file for writting
-    with open(outfile, 'w') as fout:
-        # Write header line
-        outline = "#DATE TIME"
-
-        if save_all:
-            vkeys = [kk for kk in vdata.keys() if kk != "DATETIME"]
-            outline = " ".join([outline, " ".join(vkeys)])
-
-        outline = " ".join([outline, "OCB_LAT OCB_MLT NORM_VORT\n"])
-        fout.write(outline)
-
-        # Initialise the ocb and vorticity indices
-        ivort = 0
-        num_vort = vdata['DATETIME'].shape[0]
-
-        # Cycle through the data, matching vorticity and OCB records
-        while ivort < num_vort and ocb.rec_ind < ocb.records:
-            ivort = ocbpy.match_data_ocb(ocb, vdata['DATETIME'], idat=ivort,
-                                         max_tol=max_sdiff, min_merit=min_merit,
-                                         max_merit=max_merit, **kwargs)
-
-            if ivort < num_vort and ocb.rec_ind < ocb.records:
-                # Use the indexed OCB to convert the AACGM grid coordinate to
-                # one related to the OCB
-                nout = ocb.normal_coord(vdata['CENTRE_MLAT'][ivort],
-                                        vdata['MLT'][ivort])
-
-                if len(nout) == 3:
-                    nlat, nmlt, ncor = nout
-                    rad = ocb.r[ocb.rec_ind] + ncor
-                else:
-                    nlat, nmlt, _, ncor = nout
-                    rad = ocb.ocb.r[ocb.rec_ind] + ncor
-
-                if scale_func is None:
-                    nvort = vdata['VORTICITY'][ivort]
-                else:
-                    nvort = scale_func(vdata['VORTICITY'][ivort], rad, ref_r)
-
-                # Format the output line
-                #    DATE TIME (SAVE_ALL) OCB_LAT OCB_MLT NORM_VORT
-                outline = "{:} ".format(vdata['DATETIME'][ivort])
-
-                if save_all:
-                    for kk in vkeys:
-                        outline += "{:} ".format(vdata[kk][ivort])
-
-                outline += "{:.2f} {:.6f} {:.6f}\n".format(nlat, nmlt, nvort)
-                fout.write(outline)
-
-                # Move to next line
-                ivort += 1
-
     return
 
 
