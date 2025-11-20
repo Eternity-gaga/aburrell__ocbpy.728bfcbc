@@ -87,29 +87,6 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
     data_lat = np.asarray(data_lat)
     pole_lat = np.asarray(pole_lat)
 
-    # Assign the extreme values
-    if len(del_long.shape) == 0:
-        if del_long in [-np.pi, 0.0, np.pi]:
-            if abs(data_lat) > abs(pole_lat):
-                pole_angle = 180.0
-            else:
-                pole_angle = 0.0
-            return pole_angle
-    else:
-        flat_mask = (((del_long == 0) | (abs(del_long) == np.pi))
-                     & np.greater(abs(data_lat), abs(pole_lat),
-                                  where=~np.isnan(del_long)))
-        zero_mask = (((del_long == 0) | (abs(del_long) == np.pi))
-                     & np.less_equal(abs(data_lat), abs(pole_lat),
-                                     where=~np.isnan(del_long)))
-
-        pole_angle[flat_mask] = 180.0
-        pole_angle[zero_mask] = 0.0
-        update_mask = (~zero_mask & ~flat_mask)
-
-        if not np.any(update_mask):
-            return pole_angle
-
     # Find the distance in radians between the two poles
     hemisphere = np.sign(pole_lat)
     rad_pole = hemisphere * np.pi * 0.5
