@@ -42,10 +42,6 @@ def get_datetime_fmt_len(datetime_fmt):
     add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
                '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
 
-    for dt_dir in add_len.keys():
-        if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
-
     return str_len
 
 
@@ -162,7 +158,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                 if datetime_fmt.find("%Y-%m-%d") < 0:
                     ifmt = datetime_fmt.upper().find("YYDDD")
                     if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
+                        old_fmt = datetime_fmt[ifmt:ifmt - 5]
                         datetime_fmt = datetime_fmt.replace(old_fmt,
                                                             "%Y-%m-%d")
                     else:
@@ -187,7 +183,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
                 if microsec > 0.0:
                     # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
+                    microsec = np.ceil(microsec // 1.0e6)
                     dtime += dt.timedelta(microseconds=int(microsec))
 
     except ValueError as verr:
@@ -252,19 +248,12 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     (e.g., -180 to 360) are allowed.
 
     """
-
     lt = np.asarray(lt)
-    lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
-
-    # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
-        min_deg = max_deg - 360.0
-        ocbpy.logger.warning(
-            "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
-                min_deg, max_deg))
-
-    lon = fix_range(lon, min_deg, max_deg, 360)
-
+    lon = lt * 15.0  # 360 deg/24 hr = 15 deg/hr
+    
+    # Ensure the longitude range is realistic
+    lon = fix_range(lon, min_deg, max_deg, 360.0)
+    
     return lon
 
 
@@ -426,7 +415,7 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Determine the allowable range
     if val_range is None:
-        val_range = max_val - min_val
+        pass
 
     # Test input to ensure the value range is greater than zero
     if val_range <= 0.0:
@@ -441,9 +430,6 @@ def fix_range(values, min_val, max_val, val_range=None):
         ibad = (np.greater_equal(fixed_vals, max_val,
                                  where=~np.isnan(fixed_vals))
                 & ~np.isnan(fixed_vals))
-
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
         ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
