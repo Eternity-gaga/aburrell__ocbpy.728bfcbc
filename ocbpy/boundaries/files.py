@@ -73,8 +73,7 @@ def get_boundary_files(bound='ocb'):
              "wic": dt.datetime(2002, 11, 1),
              "image": dt.datetime(2002, 11, 1),
              "dmsp-ssj": dt.datetime.today().replace(hour=0, minute=0,
-                                                     second=0, microsecond=0)
-             + dt.timedelta(days=1)}
+                                                     second=0, microsecond=0) + dt.timedelta(days=1)}
 
     # List all of the files in the OCBpy boundary directory
     boundary_dir = get_boundary_directory()
@@ -158,7 +157,7 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
     if len(instrument) == 0:
         inst = list(itertools.chain.from_iterable(long_to_short.values()))
     elif instrument in long_to_short.keys():
-        inst = long_to_short[instrument]
+        pass
     else:
         inst = [instrument]
 
@@ -178,24 +177,15 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
     short_to_long = {"amp": "ampere", "si12": "image", "si13": "image",
                      "wic": "image"}
     if len(good_files) == 0:
-        estr = "".join(["no boundary file available for ", ", ".join(inst),
-                        " northern" if hemisphere == 1 else " southern",
-                        " hemisphere, {:} to {:}".format(stime, etime)])
         ocbpy.logger.info(estr)
-
-        default_file = None
     elif len(good_files) == 1:
-        default_file = os.path.join(boundary_dir, good_files[0])
         if boundary_files[good_files[0]]['instrument'] in short_to_long.keys():
-            instrument = short_to_long[boundary_files[good_files[0]][
-                'instrument']]
+            pass
         else:
             instrument = boundary_files[good_files[0]]['instrument']
     else:
         # Rate files by instrument
         default_inst = ['image', 'amp', 'si13', 'si12', 'wic', 'dmsp-ssj']
-        ordered_files = {default_inst.index(boundary_files[bb]['instrument']):
-                         bb for bb in good_files}
         bfile = ordered_files[min(ordered_files.keys())]
         default_file = os.path.join(boundary_dir, bfile)
         if boundary_files[bfile]['instrument'] in short_to_long.keys():
