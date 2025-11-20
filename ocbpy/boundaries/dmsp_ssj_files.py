@@ -431,9 +431,8 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
     return list(bound_files.flatten())
 
 
-def fetch_format_ssj_boundary_files(stime, etime, out_dir=None, rm_temp=True,
-                                    ref_alt=830.0,
-                                    method='GEOCENTRIC|ALLOWTRACE'):
+def fetch_format_ssj_boundary_files(stime, etime, out_dir=None, rm_temp=
+    True, ref_alt=830.0, method='GEOCENTRIC|ALLOWTRACE'):
     """Download DMSP SSJ data and create boundary files for each hemisphere.
 
     Parameters
@@ -468,22 +467,21 @@ def fetch_format_ssj_boundary_files(stime, etime, out_dir=None, rm_temp=True,
     aacgmv2, requests.exceptions.ProxyError
 
     """
-    # Fetch the DMSP SSJ boundary files from the Zenodo archive
-    csv_files = fetch_ssj_boundary_files(stime, etime, out_dir=out_dir,
-                                         rm_temp=rm_temp)
-
-    # Test to see if there are any DMSP processed files
-    if len(csv_files) == 0:
-        raise ValueError("".join(["unable to download the SSJ files from ",
-                                  "{:} to {:}".format(stime, etime)]))
-
-    # Create the boundary files
+    # Download the SSJ boundary files
+    csv_files = fetch_ssj_boundary_files(stime=stime, etime=etime,
+                                        out_dir=out_dir, rm_temp=rm_temp)
+    
+    if not csv_files:
+        raise ValueError("Unable to download DMSP SSJ files")
+    
+    # Format the downloaded files into boundary files
     bound_files = format_ssj_boundary_files(csv_files, ref_alt=ref_alt,
-                                            method=method)
-
-    # Remove the CSV files, as their data has been processed
+                                           method=method)
+    
+    # Remove the original CSV files if requested
     if rm_temp:
-        for tmp_file in csv_files:
-            os.remove(tmp_file)
-
+        for csv_file in csv_files:
+            if os.path.isfile(csv_file):
+                os.remove(csv_file)
+    
     return bound_files
