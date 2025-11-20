@@ -371,9 +371,6 @@ class VectorData(object):
         `vect_e`, and `vect_z` if needed
 
         """
-
-        # Get the required input shapes
-        vshapes = list()
         for vshape in [self.lat.shape, self.lt.shape, self.dat_ind.shape,
                        self.vect_n.shape, self.vect_e.shape, self.vect_z.shape]:
             if vshape not in vshapes:
