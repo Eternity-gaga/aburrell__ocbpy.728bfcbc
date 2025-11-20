@@ -275,8 +275,6 @@ def define_vect_quadrants(vect_n, vect_e):
             vect_quad = np.asarray(2)
         elif np.all(quad3_mask):
             vect_quad = np.asarray(3)
-        elif np.all(quad4_mask):
-            vect_quad = np.asarray(4)
     else:
         vect_quad[quad1_mask] = 1
         vect_quad[quad2_mask] = 2
