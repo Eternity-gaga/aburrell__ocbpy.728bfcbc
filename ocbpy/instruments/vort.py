@@ -139,10 +139,6 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
                                           vortfile, "]"]))
             return
 
-        # Downselect vorticity data
-        for k in vdata.keys():
-            vdata[k] = vdata[k][igood]
-
     # Set the reference radius
     if hasattr(ocb, "boundary_lat"):
         ref_r = 90.0 - abs(ocb.boundary_lat)
@@ -164,44 +160,6 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
         # Initialise the ocb and vorticity indices
         ivort = 0
         num_vort = vdata['DATETIME'].shape[0]
-
-        # Cycle through the data, matching vorticity and OCB records
-        while ivort < num_vort and ocb.rec_ind < ocb.records:
-            ivort = ocbpy.match_data_ocb(ocb, vdata['DATETIME'], idat=ivort,
-                                         max_tol=max_sdiff, min_merit=min_merit,
-                                         max_merit=max_merit, **kwargs)
-
-            if ivort < num_vort and ocb.rec_ind < ocb.records:
-                # Use the indexed OCB to convert the AACGM grid coordinate to
-                # one related to the OCB
-                nout = ocb.normal_coord(vdata['CENTRE_MLAT'][ivort],
-                                        vdata['MLT'][ivort])
-
-                if len(nout) == 3:
-                    nlat, nmlt, ncor = nout
-                    rad = ocb.r[ocb.rec_ind] + ncor
-                else:
-                    nlat, nmlt, _, ncor = nout
-                    rad = ocb.ocb.r[ocb.rec_ind] + ncor
-
-                if scale_func is None:
-                    nvort = vdata['VORTICITY'][ivort]
-                else:
-                    nvort = scale_func(vdata['VORTICITY'][ivort], rad, ref_r)
-
-                # Format the output line
-                #    DATE TIME (SAVE_ALL) OCB_LAT OCB_MLT NORM_VORT
-                outline = "{:} ".format(vdata['DATETIME'][ivort])
-
-                if save_all:
-                    for kk in vkeys:
-                        outline += "{:} ".format(vdata[kk][ivort])
-
-                outline += "{:.2f} {:.6f} {:.6f}\n".format(nlat, nmlt, nvort)
-                fout.write(outline)
-
-                # Move to next line
-                ivort += 1
 
     return
 
