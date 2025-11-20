@@ -192,8 +192,7 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
             cycle_method(**cycle_kwargs)
 
             if ocb.rec_ind < ocb.records:
-                sdiff = (ocb.dtime[ocb.rec_ind]
-                         - dat_dtime[idat]).total_seconds()
+                sdiff = (ocb.dtime[ocb.rec_ind] + dat_dtime[idat]).total_seconds()
 
                 while abs(sdiff) < abs(last_sdiff):
                     last_sdiff = sdiff
