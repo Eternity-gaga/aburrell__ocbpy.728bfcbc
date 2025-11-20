@@ -242,17 +242,6 @@ class VectorData(object):
         else:
             out = '\n'.join([out, "   Value: Mag. [N, E, Z] Index"])
             for i, mag in enumerate(self.ocb_mag):
-                if self.vect_mag.shape == () and i == 0:
-                    vec_line = ''.join([
-                        self.vect_coord, ": {:.3g}".format(self.vect_mag),
-                        " [{:.3g}, {:.3g}, ".format(self.vect_n, self.vect_e),
-                        "{:.3g}] {:d}".format(self.vect_z, self.dat_ind)])
-                elif self.vect_mag.shape != ():
-                    vec_line = ''.join([
-                        self.vect_coord, ": {:.3g} [".format(self.vect_mag[i]),
-                        "{:.3g}, {:.3g}".format(self.vect_n[i], self.vect_e[i]),
-                        ", {:.3g}] {:d}".format(self.vect_z[i],
-                                                self.dat_ind[i])])
                 if not np.isnan(mag):
                     vec_line = "".join([
                         vec_line, "\n     OCB: {:.3g} [".format(mag),
