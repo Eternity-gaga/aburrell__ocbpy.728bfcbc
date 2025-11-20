@@ -444,10 +444,6 @@ class OCBoundary(object):
         else:
             raise ValueError("Unknown input type for correction keywords")
 
-        # Load the attributes saved in odata
-        for nn in oname:
-            setattr(self, nn, getattr(odata, nn)[itime])
-
         return
 
     def get_next_good_ocb_ind(self, min_merit=None, max_merit=None, **kwargs):
