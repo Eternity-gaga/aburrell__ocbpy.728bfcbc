@@ -248,41 +248,6 @@ class OCBoundary(object):
             out = "{:s}Boundary reference latitude: ".format(out)
             out = "{:s}{:.1f} degrees\n\n".format(out, self.boundary_lat)
 
-            if self.records == 0:
-                out = "{:s}No data loaded\n".format(out)
-            else:
-                out = "{:s}{:d} records from {:}".format(out, self.records,
-                                                         self.dtime[0])
-                out = "{:s} to {:}\n\n".format(out, self.dtime[-1])
-
-                if self.records == 1:
-                    irep = [0]
-                else:
-                    irep = np.unique(
-                        np.arange(0, self.records, 1)[[0, 1, -2, -1]])
-
-                head = "YYYY-MM-DD HH:MM:SS Phi_Centre R_Centre R"
-                out = "{:s}{:s}\n{:-<77s}\n".format(out, head, "")
-                for i in irep:
-                    out = "{:s}{:} {:.2f}".format(out, self.dtime[i],
-                                                  self.phi_cent[i])
-                    out = "{:s} {:.2f} {:.2f}\n".format(out, self.r_cent[i],
-                                                        self.r[i])
-
-                # Determine which scaling functions are used
-                if self.rfunc is not None:
-                    out = "{:s}\nUses scaling function(s):\n".format(out)
-                    fnames = list(set([".".join([ff.__module__, ff.__name__])
-                                       for ff in self.rfunc]))
-
-                    for ff in fnames:
-                        kw = list(set([self.rfunc_kwargs[i].__str__()
-                                       for i, rf in enumerate(self.rfunc)
-                                       if rf.__name__ == ff.split(".")[-1]]))
-
-                        for kk in kw:
-                            out = "{:s}{:s}(**{:s})\n".format(out, ff, kk)
-
         return out
 
     def inst_defaults(self):
