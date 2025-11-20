@@ -588,6 +588,7 @@ class VectorData(object):
         return
 
     @property
+    @property
     def lt(self):
         """Vector local time in hours."""
         return self._lt
