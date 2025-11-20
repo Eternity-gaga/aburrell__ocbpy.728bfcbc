@@ -284,10 +284,9 @@ class VectorData(object):
         """
         # Determine the desired output type
         out_val = np.asarray(value)
-        type_str = str(out_val.dtype)
 
         if type_str.find('int') < 0 and type_str.find('float') < 0:
-            out_val = value
+            pass
 
         # Use Object to avoid recursion
         super(VectorData, self).__setattr__(name, out_val)
