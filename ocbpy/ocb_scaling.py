@@ -611,20 +611,24 @@ class VectorData(object):
 
     def clear_data(self):
         """Clear or initialize the output data attributes."""
-        # Assign the OCB vector default values and location
+        # Initialize OCB vector components and magnitude
         self.ocb_n = np.full(shape=self.vshape, fill_value=np.nan)
-        self.ocb_e = np.full(shape=self.vshape, fill_value=np.nan)
+        self.ocb_e = np.full(shape=self.vshape, fill_value=np.nan) 
         self.ocb_z = np.full(shape=self.vshape, fill_value=np.nan)
         self.ocb_mag = np.full(shape=self.vshape, fill_value=np.nan)
-
-        # Assign the default pole locations, relative angles, and quadrants
-        self.ocb_quad = np.zeros(shape=self.vshape)
-        self.vec_quad = np.zeros(shape=self.vshape)
+    
+        # Initialize quadrant values
+        self.ocb_quad = np.full(shape=self.vshape, fill_value=0)
+        self.vec_quad = np.full(shape=self.vshape, fill_value=0)
+    
+        # Initialize pole angle and locations
         self.pole_angle = np.full(shape=self.vshape, fill_value=np.nan)
         self.ocb_aacgm_lat = np.full(shape=self.vshape, fill_value=np.nan)
         self.ocb_aacgm_mlt = np.full(shape=self.vshape, fill_value=np.nan)
-
-        return
+    
+        # Initialize radius values
+        self.unscaled_r = np.full(shape=self.vshape, fill_value=np.nan)
+        self.scaled_r = np.full(shape=self.vshape, fill_value=np.nan)
 
     def set_ocb(self, ocb, scale_func=None, trace_method='ALLOWTRACE'):
         """Set the OCBoundary values for provided data (updates all attributes).
