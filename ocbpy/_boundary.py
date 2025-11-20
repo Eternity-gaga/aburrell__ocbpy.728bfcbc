@@ -870,7 +870,7 @@ class OCBoundary(object):
         return
 
 
-class EABoundary(OCBoundary):
+class EABoundary():
     """Object containing equatorward auroral boundary (EAB) data.
 
     Parameters
