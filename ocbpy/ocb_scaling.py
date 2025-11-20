@@ -152,13 +152,6 @@ class VectorData(object):
     def __repr__(self):
         """Provide an evaluatable representation of the VectorData object."""
 
-        # Format the function representations
-        if self.scale_func is None:
-            repr_func = self.scale_func.__repr__()
-        else:
-            repr_func = ".".join([self.scale_func.__module__,
-                                  self.scale_func.__name__])
-
         # Format the base output
         out = "".join(["ocbpy.ocb_scaling.VectorData(", repr(self.dat_ind),
                        ", ", repr(self.ocb_ind), ", ", repr(self.lat),
