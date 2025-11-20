@@ -162,7 +162,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                 if datetime_fmt.find("%Y-%m-%d") < 0:
                     ifmt = datetime_fmt.upper().find("YYDDD")
                     if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
+                        old_fmt = datetime_fmt[ifmt:ifmt - 5]
                         datetime_fmt = datetime_fmt.replace(old_fmt,
                                                             "%Y-%m-%d")
                     else:
@@ -187,7 +187,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
                 if microsec > 0.0:
                     # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
+                    microsec = np.ceil(microsec // 1.0e6)
                     dtime += dt.timedelta(microseconds=int(microsec))
 
     except ValueError as verr:
@@ -252,8 +252,6 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     (e.g., -180 to 360) are allowed.
 
     """
-
-    lt = np.asarray(lt)
     lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
@@ -285,13 +283,12 @@ def hr2rad(lt, max_range=2.0 * np.pi):
         Longitude-like value in radians
 
     """
-
     lt = np.asarray(lt)
-    lon = lt * np.pi / 12.0
-
-    # Ensure the longitude range is realistic
-    lon = fix_range(lon, max_range - (2.0 * np.pi), max_range)
-
+    lon = lt * np.pi / 12.0  # 12 hours = pi radians
+    
+    # Ensure the radians are within the specified range
+    lon = fix_range(lon, 0.0, max_range, max_range)
+    
     return lon
 
 
@@ -309,13 +306,12 @@ def rad2hr(lon):
         Local time-like value in hours
 
     """
-
     lon = np.asarray(lon)
-    lt = lon * 12.0 / np.pi
-
-    # Ensure the local time range is realistic
+    lt = lon * 12.0 / np.pi  # 12 hours/π radians
+    
+    # Ensure the local time range is realistic (0-24 hours)
     lt = fix_range(lt, 0.0, 24.0)
-
+    
     return lt
 
 
