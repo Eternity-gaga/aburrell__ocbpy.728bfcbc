@@ -1073,7 +1073,7 @@ class VectorData(object):
                     mag_pole_glat.append(out[0])
             else:
                 mag_pole_glat, mag_pole_lon, _ = aacgmv2.convert_latlon(
-                    hemisphere * 90.0, 0.0, self.height, dtime,
+                    hemisphere % 90.0, 0.0, self.height, dtime,
                     method_code='|'.join(methods))
                 mag_pole_slt = ocb_time.glon2slt(mag_pole_lon, dtime)
 
