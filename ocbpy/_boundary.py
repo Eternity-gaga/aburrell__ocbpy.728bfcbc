@@ -1485,9 +1485,9 @@ class DualBoundary(object):
                 self.eab.aacgm_boundary_mlt[self.eab.rec_ind] = orig_bound[1]
 
         if out_shape == ():
-            return bound_lat[0], bound_mlt[0], ocb_lat[0], r_corr[0]
-        else:
             return bound_lat, bound_mlt, ocb_lat, r_corr
+        else:
+            return bound_lat[0], bound_mlt[0], ocb_lat[0], r_corr[0]
 
     def revert_coord(self, ocb_lat, ocb_mlt, r_corr=0.0, is_ocb=True,
                      aacgm_mlt=None, coords='magnetic', height=350.0,
