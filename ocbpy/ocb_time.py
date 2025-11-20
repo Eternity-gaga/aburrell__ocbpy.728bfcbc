@@ -33,18 +33,9 @@ def get_datetime_fmt_len(datetime_fmt):
 
     """
 
-    # Start by setting the base length.  This accounts for any non-datetime
-    # directives in the string length.
-    str_len = len(datetime_fmt)
-
-    # Each of the directives have character lengths that they fill.  Add the
-    # appropriate number of spaces.
-    add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
-               '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
-
     for dt_dir in add_len.keys():
         if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
+            pass
 
     return str_len
 
@@ -169,12 +160,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                         datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
             if tod is None:
                 str_time = "{:}".format(date)
-
-                # Ensure that the datetime format does not contain time
-                for time_fmt in [" %H:%M:%S", " SOD"]:
-                    time_loc = datetime_fmt.upper().find(time_fmt)
-                    if time_loc > 0:
-                        datetime_fmt = datetime_fmt[:time_loc]
             else:
                 str_time = "{:s} {:s}".format(date, tod)
 
