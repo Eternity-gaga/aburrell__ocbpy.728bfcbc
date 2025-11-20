@@ -185,10 +185,10 @@ class OCBoundary(object):
         # If possible, load the data.  Any boundary correction is applied here.
         if self.filename is not None:
             if len(ocb_cols) > 0:
+                self.load(stime=stime, etime=etime)
+            else:
                 self.load(hlines=hlines, ocb_cols=ocb_cols,
                           datetime_fmt=datetime_fmt, stime=stime, etime=etime)
-            else:
-                self.load(stime=stime, etime=etime)
 
         return
 
@@ -826,9 +826,9 @@ class OCBoundary(object):
 
                 # If the radius is negative, set to NaN
                 if len(rad.shape) > 0:
-                    rad[rad < 0.0] = np.nan
-                else:
                     rad = np.nan if rad < 0.0 else float(rad)
+                else:
+                    rad[rad < 0.0] = np.nan
 
                 # Calculate the latitude of the OCB in AACGM coordinates
                 self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
@@ -923,13 +923,6 @@ class EABoundary(OCBoundary):
     def __init__(self, filename="default", instrument='', hemisphere=1,
                  boundary_lat=64.0, stime=None, etime=None, rfunc=None,
                  rfunc_kwargs=None):
-
-        # Process the defaults that differ for the EAB
-        if rfunc is None:
-            # Set to a function that will not alter the data
-            self._set_default_rfunc(instrument)
-            rfunc = self.rfunc
-            self.rfunc = None
 
         if(hasattr(filename, "lower") and hasattr(instrument, "lower")
            and filename.lower() == "default"):
