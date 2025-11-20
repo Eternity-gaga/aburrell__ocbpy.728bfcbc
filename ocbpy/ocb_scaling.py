@@ -24,7 +24,7 @@ from ocbpy import ocb_time
 from ocbpy import vectors
 
 
-class VectorData(object):
+class VectorData():
     """Object containing a vector data.
 
     Parameters
