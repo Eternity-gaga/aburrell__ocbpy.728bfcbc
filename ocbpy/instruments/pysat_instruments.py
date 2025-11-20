@@ -320,16 +320,16 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
     # Ensure all data is from one hemisphere and is finite
     if pysat_inst.pandas_format:
-        finite_mask = ((np.sign(lat) == hemisphere)
-                       & np.isfinite(pysat_inst[:, pysat_names].max(axis=1)))
-        dat_coords = [pysat_inst.index.name]
-        combo_shape = [pysat_inst.index.shape[0]]
-    else:
         nan_inst = pysat_inst.data.where(np.sign(pysat_inst.data[mlat_name])
                                          >= hemisphere)
         finite_mask = np.isfinite(nan_inst[pysat_names].to_array().max(
             'variable'))
         dat_coords = [coord for coord in pysat_inst[pysat_names].coords.keys()]
+    else:
+        finite_mask = ((np.sign(lat) == hemisphere)
+                       & np.isfinite(pysat_inst[:, pysat_names].max(axis=1)))
+        dat_coords = [pysat_inst.index.name]
+        combo_shape = [pysat_inst.index.shape[0]]
     dat_ind = np.where(finite_mask)
 
     # Test the OCB data
@@ -384,11 +384,11 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                 else:
                     height = height.reshape(combo_shape)
             elif len(height.shape) == len(lat.shape):
-                # Try and reshape the height
-                height = height.reshape(combo_shape)
-            else:
                 # Can't reshape the height
                 raise ValueError('unexpected height shape')
+            else:
+                # Try and reshape the height
+                height = height.reshape(combo_shape)
     else:
         ocb_coords = [pysat_inst.index.name]
 
@@ -442,6 +442,10 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
             time_ind = np.where(dat_ind[0] == uind[idat])[0]
 
             if len(dat_coords) > 1:
+                iout = dat_ind[0][time_ind]
+                vind = iout
+                time_mask = None
+            else:
                 iout = tuple(dind[time_ind] for dind in dat_ind)
                 if pysat_var_names > 1:
                     # If there is more than one variable, need to downselect
@@ -454,10 +458,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                     finite_mask & (pysat_inst[pysat_inst.index.name]
                                    == pysat_inst.index[uind][idat])))
                 vind = iout[0]
-            else:
-                iout = dat_ind[0][time_ind]
-                vind = iout
-                time_mask = None
 
             # Get the OCB coordinates
             nout = ocb.normal_coord(lat[iout], lt[iout], coords=loc_coord,
@@ -493,6 +493,8 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                         # Not all vector names are DataFrame names
                         vname = vector_names[eattr][ikey]
                         if vname in pysat_inst.variables:
+                            vector_init[ikey] = vname
+                        else:
                             if time_mask is None:
                                 vector_init[ikey] = pysat_inst[vname][iout]
                             else:
@@ -501,8 +503,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
                             if vector_init[ikey].shape not in vshape:
                                 vshape.append(vector_init[ikey].shape)
-                        else:
-                            vector_init[ikey] = vname
 
                     # Perform the vector scaling
                     vout = ocbscal.VectorData(vind, ocb.rec_ind, lat[iout],
