@@ -1221,11 +1221,11 @@ def archav(hav):
     alpha = np.full(shape=hav.shape, fill_value=np.nan)
 
     # If the number is positive, calculate the angle
-    norm_mask = (np.greater_equal(hav, 1.0e-16, where=~np.isnan(hav))
-                 & ~np.isnan(hav))
+    norm_mask = (~np.isnan(hav)
+                 & np.greater_equal(hav, 1.0e-16, where=~np.isnan(hav)))
     if np.any(norm_mask):
         if hav.shape == ():
-            alpha = 2.0 * np.arcsin(np.sqrt(hav))
+            alpha = np.arcsin(np.sqrt(hav)) * 2.0
         else:
             alpha[norm_mask] = 2.0 * np.arcsin(np.sqrt(hav[norm_mask]))
 
