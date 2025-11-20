@@ -74,8 +74,6 @@ def elliptical(mlt, instrument='ampere', method='median'):
         raise ValueError("no elliptical correction for {:}".format(instrument))
 
     method = method.lower()
-    coeff = {"median": {"a": 4.01, "e": 0.55, "t": -0.92},
-             "gaussian": {"a": 4.41, "e": 0.51, "t": -0.95}}
 
     if method not in coeff.keys():
         raise ValueError("unknown coefficient computation method")
