@@ -922,6 +922,37 @@ class VectorData(object):
             # Handle the conversion to/from magnetic coordinates separately
             if coord.lower() == "magnetic":
                 # Update the method
+                if coord.lower() == "geocentric":
+                    methods.append(coord.upper())
+                methods.append("A2G")
+
+                if dtime is None:
+                    # Get the longitude
+                    lon = aacgmv2.convert_mlt(self.lt, dtime, m2a=True)
+
+                    # Convert latitude and longitude
+                    new_lat, new_lon, _ = aacgmv2.convert_latlon_arr(
+                        self.lat, lon, self.height, dtime, "|".join(methods))
+
+                    # Convert to SLT
+                    new_lt = ocb_time.glon2slt(new_lon, dtime)
+                else:
+                    new_lat = list()
+                    new_lt = list()
+                    method = "|".join(methods)
+                    for i, val in enumerate(dtimes):
+                        # Get the longitude for this time
+                        lon = aacgmv2.convert_mlt(self.lt[i], val, m2a=True)
+
+                        # Convert latitude and longitude
+                        out = aacgmv2.convert_latlon(
+                            self.lat[i], lon, self.height[i], val, method)
+
+                        # Convert to SLT and save the latitude
+                        new_lt.append(ocb_time.glon2slt(out[1], val))
+                        new_lat.append(out[0])
+            else:
+                # Update the method
                 if self.loc_coord == "geocentric":
                     methods.append(self.loc_coord.upper())
                 methods.append("G2A")
@@ -948,37 +979,6 @@ class VectorData(object):
                     # Convert to magnetic coordinates
                     new_lat, _, new_lt = aacgmv2.get_aacgm_coord_arr(
                         self.lat, lon, self.height, dtime, "|".join(methods))
-            else:
-                # Update the method
-                if coord.lower() == "geocentric":
-                    methods.append(coord.upper())
-                methods.append("A2G")
-
-                if dtime is None:
-                    new_lat = list()
-                    new_lt = list()
-                    method = "|".join(methods)
-                    for i, val in enumerate(dtimes):
-                        # Get the longitude for this time
-                        lon = aacgmv2.convert_mlt(self.lt[i], val, m2a=True)
-
-                        # Convert latitude and longitude
-                        out = aacgmv2.convert_latlon(
-                            self.lat[i], lon, self.height[i], val, method)
-
-                        # Convert to SLT and save the latitude
-                        new_lt.append(ocb_time.glon2slt(out[1], val))
-                        new_lat.append(out[0])
-                else:
-                    # Get the longitude
-                    lon = aacgmv2.convert_mlt(self.lt, dtime, m2a=True)
-
-                    # Convert latitude and longitude
-                    new_lat, new_lon, _ = aacgmv2.convert_latlon_arr(
-                        self.lat, lon, self.height, dtime, "|".join(methods))
-
-                    # Convert to SLT
-                    new_lt = ocb_time.glon2slt(new_lon, dtime)
 
             # Update the location attributes
             self.lat = np.asarray(new_lat)
