@@ -129,7 +129,6 @@ class OCBoundary(object):
             logger.error("OCB instrument must be a string [{:}]".format(
                 instrument))
             self.filename = None
-            self.instrument = None
         else:
             self.instrument = instrument.lower()
 
@@ -144,7 +143,7 @@ class OCBoundary(object):
                 self.filename, self.instrument = get_default_file(
                     stime, etime, hemisphere, self.instrument)
             else:
-                self.filename = filename
+                pass
 
             # If a filename is available, make sure it is good
             if self.filename is not None:
@@ -162,14 +161,11 @@ class OCBoundary(object):
         self.hemisphere = hemisphere
         self.records = 0
         self.rec_ind = 0
-        self.dtime = None
         self.phi_cent = None
         self.r_cent = None
         self.r = None
         self.fom = None
         self.rfunc = rfunc
-        self.rfunc_kwargs = rfunc_kwargs
-        self.min_fom = -np.inf
         self.max_fom = np.inf
 
         # Get the instrument defaults
