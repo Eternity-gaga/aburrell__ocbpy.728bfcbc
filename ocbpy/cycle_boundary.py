@@ -41,27 +41,38 @@ def retrieve_all_good_indices(ocb, min_merit=None, max_merit=None, **kwargs):
         List of indices containing good OCBs
 
     """
-
-    # Save the current record index
-    icurrent = ocb.rec_ind
-
-    # Set the record index to allow us to cycle through the entire data set
-    ocb.rec_ind = -1
-
-    # Initialize the output data
-    good_ind = list()
-
-    # Cycle through all records
-    while ocb.rec_ind < ocb.records:
-        ocb.get_next_good_ocb_ind(min_merit=min_merit, max_merit=max_merit,
-                                  **kwargs)
-        if ocb.rec_ind < ocb.records:
-            good_ind.append(int(ocb.rec_ind))
-
-    # Reset the record index
-    ocb.rec_ind = icurrent
-
-    # Return the good indices
+    good_ind = []
+    
+    for i in range(ocb.records):
+        # Check merit value conditions if specified
+        merit_ok = True
+        if min_merit is not None and ocb.merit[i] < min_merit:
+            merit_ok = False
+        if max_merit is not None and ocb.merit[i] > max_merit:
+            merit_ok = False
+            
+        # Check additional criteria if specified
+        criteria_ok = True
+        for key, (op, val) in kwargs.items():
+            if not hasattr(ocb, key):
+                continue
+                
+            attr_val = getattr(ocb, key)[i]
+            if op == 'max' and attr_val >= val:
+                criteria_ok = False
+            elif op == 'min' and attr_val <= val:
+                criteria_ok = False
+            elif op == 'maxeq' and attr_val > val:
+                criteria_ok = False
+            elif op == 'mineq' and attr_val < val:
+                criteria_ok = False
+            elif op == 'equal' and attr_val != val:
+                criteria_ok = False
+                
+        # If all conditions are met, add to good indices
+        if merit_ok and criteria_ok:
+            good_ind.append(i)
+            
     return good_ind
 
 
