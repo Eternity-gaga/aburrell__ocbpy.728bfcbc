@@ -191,13 +191,6 @@ class VectorData(object):
 
         # Print vector location(s)
         if self.dat_ind.shape == () and self.ocb_ind.shape == ():
-            out = "\n".join([
-                out, "Locations: [Lat. (degrees), LT (hours), Alt (km)]",
-                "{:s}: [{:.3f}, {:.3f}, {:.1f}]".format(
-                    self.loc_coord.rjust(9), self.lat, self.lt, self.height),
-                "      OCB: [{:.3f}, {:.3f}, N/A]".format(self.ocb_lat,
-                                                          self.ocb_mlt)])
-        else:
             out = '\n'.join([
                 out,
                 "Locations: [Lat. (degrees), LT (hours), Alt (km), Index]"])
@@ -228,6 +221,13 @@ class VectorData(object):
                     out = '\n'.join([
                         out, "      OCB: [{:.3f}, {:.3f}, N/A, {:d}]\n".format(
                             self.ocb_lat[i], self.ocb_mlt[i], oind)])
+        else:
+            out = "\n".join([
+                out, "Locations: [Lat. (degrees), LT (hours), Alt (km)]",
+                "{:s}: [{:.3f}, {:.3f}, {:.1f}]".format(
+                    self.loc_coord.rjust(9), self.lat, self.lt, self.height),
+                "      OCB: [{:.3f}, {:.3f}, N/A]".format(self.ocb_lat,
+                                                          self.ocb_mlt)])
 
         out = "\n".join([out, "-------------------------------------------"])
         if self.vect_mag.shape == () and self.ocb_mag.shape == ():
