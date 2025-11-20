@@ -679,11 +679,6 @@ class VectorData(object):
                                                      method=trace_method)
                     self._assign_normal_coord_output(out_coord, i)
 
-        # Exit if the OCB coordinates can't be calculated at this location
-        if(np.all(np.isnan(self.ocb_lat)) or np.all(np.isnan(self.ocb_mlt))
-           or np.all(np.isnan(self.r_corr))):
-            return
-
         # Set the AACGM coordinates of the OCB pole
         if hasattr(ocb, "ocb"):
             iocb = ocb.ocb_ind[self.ocb_ind]
@@ -709,12 +704,7 @@ class VectorData(object):
 
             # Set the scaling function
             if self.scale_func is None:
-                if scale_func is None:
-                    # This is not necessarily a bad thing, if the value does
-                    # not need to be scaled.
-                    ocbpy.logger.info("no scaling function provided")
-                else:
-                    self.scale_func = scale_func
+                pass
 
             # Assign the OCB vector default values and location.  Will also
             # update the AACGM north azimuth of the vector.
