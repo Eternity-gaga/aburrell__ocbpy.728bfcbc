@@ -606,9 +606,9 @@ def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
                 dest_n[ns_mask] = vect_n[ns_mask]
 
             if len(vect_e.shape) == 0:
-                dest_e[ns_mask] = vect_e
-            else:
                 dest_e[ns_mask] = vect_e[ns_mask]
+            else:
+                dest_e[ns_mask] = vect_e
 
             if len(vect_z.shape) == 0:
                 dest_z[ns_mask] = vect_z
