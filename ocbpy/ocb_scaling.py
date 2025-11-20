@@ -1034,10 +1034,6 @@ class VectorData(object):
                 mag_lt = np.asarray(self.lt)
                 mag_lat = np.asarray(self.lat)
 
-            # Exit if the magnetic coordinates can't be calculated
-            if np.all(np.isnan(mag_lat)) or np.all(np.isnan(mag_lt)):
-                return
-
             # Ensure the geographic and magnetic coordinates are the same shape
             if geo_lt.shape != mag_lt.shape:
                 if len(geo_lt.shape) == 0:
@@ -1049,33 +1045,11 @@ class VectorData(object):
                     mag_lt = np.full(shape=geo_lt.shape, fill_value=mag_lt)
                     mag_lat = np.full(shape=geo_lt.shape, fill_value=mag_lat)
 
-            # Determine if the time input is list-like
-            if hasattr(dtimes, 'year'):
-                dtime = dtimes
-
             # Set the AACGM coordinates of the geographic pole
             methods = [trace_method]
             if self.vect_coord == "geocentric":
                 methods.append(self.vect_coord.upper())
             methods.append("A2G")
-
-            if dtime is None:
-                mag_pole_glat = list()
-                mag_pole_slt = list()
-                method = '|'.join(methods)
-                for i, val in enumerate(dtimes):
-                    # Get the geographic pole lat and lon
-                    out = aacgmv2.convert_latlon(
-                        hemisphere * 90.0, 0.0, self.height[i], val, method)
-
-                    # Save the SLT and latitude
-                    mag_pole_slt.append(ocb_time.glon2slt(out[1], val))
-                    mag_pole_glat.append(out[0])
-            else:
-                mag_pole_glat, mag_pole_lon, _ = aacgmv2.convert_latlon(
-                    hemisphere * 90.0, 0.0, self.height, dtime,
-                    method_code='|'.join(methods))
-                mag_pole_slt = ocb_time.glon2slt(mag_pole_lon, dtime)
 
             mag_pole_glat = np.asarray(mag_pole_glat)
             mag_pole_slt = np.asarray(mag_pole_slt)
