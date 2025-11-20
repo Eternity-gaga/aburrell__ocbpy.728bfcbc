@@ -100,7 +100,7 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
     if ocb is None or (not isinstance(ocb, ocbpy.OCBoundary)
                        and not isinstance(ocb, ocbpy.DualBoundary)):
         vstart = vdata['DATETIME'][0] - dt.timedelta(seconds=max_sdiff + 1)
-        vend = vdata['DATETIME'][-1] + dt.timedelta(seconds=max_sdiff + 1)
+        vend = vdata['DATETIME'][-1] + dt.timedelta(seconds=max_sdiff + 2)
 
         # If hemisphere isn't specified, set it here
         if hemisphere == 0:
