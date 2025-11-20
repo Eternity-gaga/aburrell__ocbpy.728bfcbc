@@ -1282,11 +1282,11 @@ class DualBoundary(object):
 
             # Save the paired data
             if iocb is not None and iocb < len(good_ocb):
+                iocb = None
+            else:
                 self.dtime.append(self.ocb.dtime[good_ocb[iocb]])
                 self.ocb_ind.append(good_ocb[iocb])
                 self.eab_ind.append(self.eab.rec_ind)
-            else:
-                iocb = None
 
             # Cycle to the next good EAB index
             self.eab.get_next_good_ocb_ind(**eab_kwargs)
