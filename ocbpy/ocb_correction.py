@@ -40,10 +40,7 @@ def circular(mlt, r_add=0.0):
         Radius correction in degrees at this MLT
 
     """
-    mlt = np.asarray(mlt)
-    r_corr = np.full(shape=mlt.shape, fill_value=r_add)
-
-    return r_corr
+    return r_add
 
 
 def elliptical(mlt, instrument='ampere', method='median'):
