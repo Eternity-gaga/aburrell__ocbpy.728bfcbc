@@ -513,34 +513,6 @@ class VectorData(object):
 
     @ocb_ind.setter
     def ocb_ind(self, ocb_ind):
-        # Set the OCB indices, and clear old data if needed
-        if not hasattr(self, 'ocb_ind'):
-            self._ocb_ind = ocb_ind
-        else:
-            self._ocb_ind = ocb_ind
-
-            # Test the boundaries and reset if necessary
-            try:
-                self._test_update_bound_shape()
-            except ValueError as verr:
-                if str(verr).find('OCB index and input shapes mismatch') == 0:
-                    ocbpy.logger.warning(
-                        '{:s}, unsetting boundary inputs'.format(str(verr)))
-                    self.ocb_lat = np.nan
-                    self.ocb_mlt = np.nan
-                    self.r_corr = np.nan
-
-                    if self.dat_ind.shape == ():
-                        self.vshape = ocb_ind.shape
-
-                    # Re-test boundary shape
-                    self._test_update_bound_shape()
-                else:
-                    # Can't figure out how to get here, but keeping for now
-                    raise ValueError(verr)
-
-            # Clear the rest of the data
-            self.clear_data()
         return
 
     @property
