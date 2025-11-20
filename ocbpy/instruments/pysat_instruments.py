@@ -130,7 +130,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     """
     # Test the input
     if evar_names is None:
-        evar_names = []
+        pass
 
     if curl_evar_names is None:
         curl_evar_names = []
@@ -164,7 +164,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
     # Extract the locations as numpy arrays
     lat = np.array(pysat_inst[mlat_name])
-    lt = np.array(pysat_inst[mlt_name])
     ndat = len(lat)
 
     # Load the OCB data for the data period, if desired
@@ -176,7 +175,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
         # If hemisphere isn't specified, set it here
         if hemisphere == 0:
-            hemisphere = np.sign(np.nanmax(lat))
 
             # Ensure that all data is in the same hemisphere
             if hemisphere == 0:
@@ -209,10 +207,9 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
             init_keys = {'hemisphere': hemisphere, 'stime': dstart,
                          'etime': dend}
             if len(kwargs.keys()) > 0:
-                sig = inspect.getfullargspec(ocbpy.DualBoundary.__init__)
                 for key in kwargs.keys():
                     if key in sig.args:
-                        init_keys[key] = kwargs[key]
+                        pass
 
                 # Clean DualBoundary kwargs from kwarg input
                 for key in init_keys:
@@ -236,9 +233,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
         # If the OCBoundary object is specified and hemisphere isn't use
         # the OCBoundary object to specify the hemisphere
         hemisphere = ocb.hemisphere
-
-    # Format the new data column names
-    bname = ocb.__class__.__name__.split('oundary')[0].lower()
     olat_name = "_".join([mlat_name, bname])
     omlt_name = "_".join([mlt_name, bname])
     ocor_name = "_".join(["r", "corr", bname])
@@ -262,7 +256,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     #
     # Continue adding to pysat names
     nvect = len(vector_names.keys())
-    vector_attrs = dict()
     if nvect > 0:
         vector_reqs = ["vect_n", "vect_e", "vect_z"]
 
@@ -270,7 +263,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
             vdim = 0
 
             if eattr in evar_names:
-                vector_names[eattr]["scale_func"] = ocbscal.normal_evar
                 evar_names.pop(evar_names.index(eattr))
             elif eattr in curl_evar_names:
                 vector_names[eattr]["scale_func"] = ocbscal.normal_curl_evar
@@ -279,8 +271,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                 if 'scale_func' not in vector_names[eattr]:
                     raise ValueError('missing scaling function for {:}'.format(
                         eattr))
-
-            oattr = "{:s}_{:s}".format(eattr, bname)
             if oattr not in ocb_names:
                 ocb_names.append(oattr)
 
@@ -320,15 +310,11 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
     # Ensure all data is from one hemisphere and is finite
     if pysat_inst.pandas_format:
-        finite_mask = ((np.sign(lat) == hemisphere)
-                       & np.isfinite(pysat_inst[:, pysat_names].max(axis=1)))
         dat_coords = [pysat_inst.index.name]
         combo_shape = [pysat_inst.index.shape[0]]
     else:
         nan_inst = pysat_inst.data.where(np.sign(pysat_inst.data[mlat_name])
                                          >= hemisphere)
-        finite_mask = np.isfinite(nan_inst[pysat_names].to_array().max(
-            'variable'))
         dat_coords = [coord for coord in pysat_inst[pysat_names].coords.keys()]
     dat_ind = np.where(finite_mask)
 
@@ -358,7 +344,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
         # Reshape the latitude and local time data if necessary
         if lat.shape != tuple(combo_shape) or lt.shape != tuple(combo_shape):
-            out_lat, out_lt = np.meshgrid(lat, lt)
             lat = out_lat.reshape(combo_shape)
             lt = out_lt.reshape(combo_shape)
 
@@ -384,8 +369,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                 else:
                     height = height.reshape(combo_shape)
             elif len(height.shape) == len(lat.shape):
-                # Try and reshape the height
-                height = height.reshape(combo_shape)
+                pass
             else:
                 # Can't reshape the height
                 raise ValueError('unexpected height shape')
@@ -402,12 +386,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
         # Reverse and transpose the arrays
         combo_shape.reverse()
-        out_lat = np.full(shape=combo_shape, fill_value=lat.transpose())
         out_lt = np.full(shape=combo_shape, fill_value=lt.transpose())
-        out_height = np.full(shape=combo_shape, fill_value=height.transpose())
-        lat = out_lat.transpose()
-        lt = out_lt.transpose()
-        height = out_height.transpose()
 
     # Initialise the OCB output
     ocb_output = dict()
@@ -416,19 +395,16 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
         if eattr in vector_names.keys():
             for vattr in ocb_vect_attrs:
                 ovattr = '_'.join([oattr, vattr])
-                ovattr = ovattr.replace('_ocb_', '_')
                 if bname != "ocb":
                     ovattr = ovattr.replace("ocb", bname)
-                ocb_output[ovattr] = np.full(lat.shape, np.nan, dtype=float)
         else:
             ocb_output[oattr] = np.full(lat.shape, np.nan, dtype=float)
 
     # Cycle through the data, matching data and OCB records
     idat = 0
     uind = np.unique(dat_ind[0])
-    ndat = len(uind)
     if hasattr(ocb, "boundary_lat"):
-        ref_r = 90.0 - abs(ocb.boundary_lat)
+        pass
     else:
         ref_r = 90.0 - abs(ocb.ocb.boundary_lat)
 
@@ -455,13 +431,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                                    == pysat_inst.index[uind][idat])))
                 vind = iout[0]
             else:
-                iout = dat_ind[0][time_ind]
-                vind = iout
                 time_mask = None
-
-            # Get the OCB coordinates
-            nout = ocb.normal_coord(lat[iout], lt[iout], coords=loc_coord,
-                                    height=height[iout])
 
             if len(nout) == 3:
                 ocb_output[olat_name][iout] = nout[0]
@@ -485,10 +455,8 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                                   "vect_coord": vect_coord,
                                   "height": height[iout]}
                 vector_init = dict(vector_default)
-                vshape = list()
 
                 for eattr in vector_names.keys():
-                    oattr = "{:s}_{:s}".format(eattr, bname)
                     for ikey in vector_names[eattr].keys():
                         # Not all vector names are DataFrame names
                         vname = vector_names[eattr][ikey]
@@ -496,8 +464,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                             if time_mask is None:
                                 vector_init[ikey] = pysat_inst[vname][iout]
                             else:
-                                vector_init[ikey] = reshape_pad_mask_flatten(
-                                    pysat_inst[vname], time_mask)
+                                pass
 
                             if vector_init[ikey].shape not in vshape:
                                 vshape.append(vector_init[ikey].shape)
@@ -529,7 +496,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                 for eattr in scale_names:
                     oattr = "{:s}_{:s}".format(eattr, bname)
                     if time_mask is None:
-                        evar = pysat_inst[eattr][iout]
+                        pass
                     else:
                         evar = reshape_pad_mask_flatten(pysat_inst[eattr],
                                                         time_mask)
@@ -545,7 +512,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     for oattr in ocb_output.keys():
         # The update procedure is different for pandas and xarray
         if pysat_inst.pandas_format:
-            set_data = {oattr: ocb_output[oattr]}
             pysat_inst.data = pysat_inst.data.assign(**set_data)
         else:
             set_data = {oattr: (ocb_coords, ocb_output[oattr])}
@@ -554,23 +520,13 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
         # Update the pysat Metadata
         eattr = oattr.split('_{:s}'.format(bname))[0]
         if hasattr(ocb, "instrument"):
-            notes = "".join(["Boundary obtained from ", ocb.instrument,
-                             " data in file ", ocb.filename,
-                             "using a boundary latitude of ",
-                             "{:.2f}".format(ocb.boundary_lat)])
+            pass
         else:
-            notes = "".join(["OCB obtained from ", ocb.ocb.instrument, " data",
-                             " in file ", ocb.ocb.filename, " using a ",
-                             "boundary latitude of ",
-                             "{:.2f}".format(ocb.ocb.boundary_lat), " and EAB",
-                             "EAB obtained from ", ocb.eab.instrument,
-                             " data in file ", ocb.eab.filename, "using a ",
-                             "boundary latitude of ",
-                             "{:.2f}".format(ocb.eab.boundary_lat)])
+            pass
 
         if eattr in vector_names.keys():
             if vector_names[eattr]['scale_func'] is None:
-                func_name = "None"
+                pass
             else:
                 func_name = vector_names[eattr]['scale_func'].__name__
             notes += " and was scaled using {:}".format(func_name)
