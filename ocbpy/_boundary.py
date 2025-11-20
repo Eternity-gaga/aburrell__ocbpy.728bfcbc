@@ -1761,12 +1761,6 @@ class DualBoundary(object):
         r_corr = np.asarray(r_corr)
 
         isfloat = False
-        if bound_lat.shape == ():
-            bound_lat = np.array([bound_lat])
-            bound_mlt = np.array([bound_mlt])
-            aacgm_mlt = np.array([aacgm_mlt])
-            r_corr = np.array([r_corr])
-            isfloat = True
 
         # Initialize the output, start by assuming the data is inside the OCB
         out_shape = max([bound_lat.shape, bound_mlt.shape, r_corr.shape])
@@ -1806,10 +1800,6 @@ class DualBoundary(object):
             scaled_r[imid] = abs(self.ocb.boundary_lat - self.eab.boundary_lat)
             unscaled_r[imid] = abs(ocb_aacgm_boundary[imid]
                                    - eab_aacgm_boundary[imid])
-
-        if len(iout) > 0:
-            scaled_r[iout] = abs(self.eab.boundary_lat)
-            unscaled_r[iout] = abs(eab_aacgm_boundary[iout])
 
         # If desired, replace the boundaries
         if not overwrite:
