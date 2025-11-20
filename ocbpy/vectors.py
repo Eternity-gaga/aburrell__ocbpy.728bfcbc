@@ -400,7 +400,7 @@ def calc_dest_polar_angle(pole_quad, vect_quad, base_naz_angle, pole_angle):
 
 
 def calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
-                       north=False, east=False, quads=None):
+    north=False, east=False, quads=None):
     """Calculate the sign of the North and East components.
 
     Parameters
@@ -436,81 +436,61 @@ def calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
 
     """
     quad_range = np.arange(1, 5)
-
-    # Cast the input
-    base_naz_angle = np.asarray(base_naz_angle)
-    pole_angle = np.asarray(pole_angle)
-
+    
     # Test input
-    if not np.any(np.isin(pole_quad, quad_range)):
+    if not np.isin(pole_quad, quad_range).any():
         raise ValueError("destination coordinate pole quadrant is undefined")
-
-    if not np.any(np.isin(vect_quad, quad_range)):
+    
+    if not np.isin(vect_quad, quad_range).any():
         raise ValueError("data vector quadrant is undefined")
-
-    # If necessary, initialise quadrant dictionary
-    nan_mask = ~np.isnan(base_naz_angle) & ~np.isnan(pole_angle)
-    if quads is None or not np.all([kk in quads.keys() for kk in quad_range]):
-        quads = {o: {v: (pole_quad == o) & (vect_quad == v)
-                     & nan_mask for v in quad_range} for o in quad_range}
-
-    # Initialise output
-    vsigns = {"north": np.zeros(shape=quads[1][1].shape),
-              "east": np.zeros(shape=quads[1][1].shape)}
-
-    # Determine the desired vector signs
-    if north:
-        pole_minus = pole_angle - 90.0
-        minus_pole = 90.0 - pole_angle
-        pole_plus = pole_angle + 90.0
-
-        pmask = (quads[1][1] | quads[2][2] | quads[3][3] | quads[4][4]
-                 | ((quads[1][4] | quads[2][3]) & np.less_equal(
-                     base_naz_angle, pole_plus, where=nan_mask))
-                 | ((quads[1][2] | quads[2][1]) & np.less_equal(
-                     base_naz_angle, minus_pole, where=nan_mask))
-                 | ((quads[3][4] | quads[4][3]) & np.greater_equal(
-                     base_naz_angle, 180.0 - pole_minus, where=nan_mask))
-                 | ((quads[3][2] | quads[4][1]) & np.greater_equal(
-                     base_naz_angle, pole_minus, where=nan_mask)))
-
-        if np.any(pmask):
-            if len(vsigns["north"].shape) == 0:
-                vsigns["north"] = 1
-            else:
-                vsigns["north"][pmask] = 1
-
-        if np.any(~pmask):
-            if len(vsigns["north"].shape) == 0:
-                vsigns["north"] = -1
-            else:
-                vsigns["north"][~pmask] = -1
-
-    if east:
-        minus_pole = 180.0 - pole_angle
-
-        pmask = (quads[1][4] | quads[2][1] | quads[3][2] | quads[4][3]
-                 | ((quads[1][1] | quads[4][4]) & np.greater_equal(
-                     base_naz_angle, pole_angle, where=nan_mask))
-                 | ((quads[3][1] | quads[2][4]) & np.less_equal(
-                     base_naz_angle, minus_pole, where=nan_mask))
-                 | ((quads[4][2] | quads[1][3]) & np.greater_equal(
-                     base_naz_angle, minus_pole, where=nan_mask))
-                 | ((quads[2][2] | quads[3][3]) & np.less_equal(
-                     base_naz_angle, pole_angle, where=nan_mask)))
-
-        if np.any(pmask):
-            if len(vsigns["east"].shape) == 0:
-                vsigns["east"] = 1
-            else:
-                vsigns["east"][pmask] = 1
-
-        if np.any(~pmask):
-            if len(vsigns["east"].shape) == 0:
-                vsigns["east"] = -1
-            else:
-                vsigns["east"][~pmask] = -1
-
+    
+    # Initialize output dictionary
+    vsigns = {'north': None, 'east': None}
+    
+    # Get or create quadrant masks
+    if quads is None:
+        nan_mask = ~np.isnan(base_naz_angle) & ~np.isnan(pole_angle)
+        quads = {oquad: {vquad: 
+                        (pole_quad == oquad) & (vect_quad == vquad) & nan_mask
+                        for vquad in quad_range} for oquad in quad_range}
+    
+    # Initialize sign arrays if needed
+    if len(np.asarray(pole_quad).shape) > 0:
+        if north:
+            vsigns['north'] = np.ones_like(pole_quad, dtype=float)
+        if east:
+            vsigns['east'] = np.ones_like(pole_quad, dtype=float)
+    else:
+        if north:
+            vsigns['north'] = 1.0
+        if east:
+            vsigns['east'] = 1.0
+    
+    # Determine signs based on quadrant combinations
+    for oquad in quad_range:
+        for vquad in quad_range:
+            mask = quads[oquad][vquad]
+            if not np.any(mask):
+                continue
+                
+            # North sign depends on relative quadrants
+            if north:
+                if (oquad, vquad) in [(1, 2), (1, 3), (2, 1), (2, 4),
+                                     (3, 1), (4, 2), (3, 4), (4, 3)]:
+                    if len(np.asarray(pole_quad).shape) > 0:
+                        vsigns['north'][mask] = -1.0
+                    else:
+                        vsigns['north'] = -1.0
+                        
+            # East sign depends on relative quadrants
+            if east:
+                if (oquad, vquad) in [(1, 3), (1, 4), (2, 3), (2, 4),
+                                     (3, 1), (3, 2), (4, 1), (4, 2)]:
+                    if len(np.asarray(pole_quad).shape) > 0:
+                        vsigns['east'][mask] = -1.0
+                    else:
+                        vsigns['east'] = -1.0
+    
     return vsigns
 
 
