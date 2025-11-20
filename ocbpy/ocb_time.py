@@ -42,10 +42,6 @@ def get_datetime_fmt_len(datetime_fmt):
     add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
                '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
 
-    for dt_dir in add_len.keys():
-        if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
-
     return str_len
 
 
@@ -152,8 +148,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
     try:
         if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
-        else:
             if yyddd is not None:
                 ddate = yyddd_to_date(yyddd)
                 date = ddate.strftime("%Y-%m-%d")
@@ -189,15 +183,17 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                     # Add the microseconds to dtime
                     microsec = np.ceil(microsec * 1.0e6)
                     dtime += dt.timedelta(microseconds=int(microsec))
+        else:
+            dtime = year_soy_to_datetime(year, soy)
 
     except ValueError as verr:
         if(len(verr.args) > 0
            and verr.args[0].startswith('unconverted data remains: ')):
+            raise ValueError(verr)
+        else:
             vsplit = verr.args[0].split(" ")
             dtime = dt.datetime.strptime(str_time[:-(len(vsplit[-1]))],
                                          datetime_fmt)
-        else:
-            raise ValueError(verr)
 
     return dtime
 
@@ -252,12 +248,10 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     (e.g., -180 to 360) are allowed.
 
     """
-
-    lt = np.asarray(lt)
     lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
+    if max_deg + min_deg < 360.0:
         min_deg = max_deg - 360.0
         ocbpy.logger.warning(
             "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
@@ -444,9 +438,5 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
             & ~np.isnan(fixed_vals))
-    while np.any(ibad):
-        fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
 
     return fixed_vals
