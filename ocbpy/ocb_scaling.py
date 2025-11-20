@@ -151,32 +151,26 @@ class VectorData(object):
 
     def __repr__(self):
         """Provide an evaluatable representation of the VectorData object."""
-
-        # Format the function representations
-        if self.scale_func is None:
-            repr_func = self.scale_func.__repr__()
-        else:
-            repr_func = ".".join([self.scale_func.__module__,
-                                  self.scale_func.__name__])
-
-        # Format the base output
-        out = "".join(["ocbpy.ocb_scaling.VectorData(", repr(self.dat_ind),
-                       ", ", repr(self.ocb_ind), ", ", repr(self.lat),
-                       ", ", repr(self.lt), ", height=", repr(self.height),
-                       ", loc_coord=", repr(self.loc_coord), ", ocb_lat=",
-                       repr(self.ocb_lat), ", ocb_mlt=", repr(self.ocb_mlt),
-                       ", r_corr=", repr(self.r_corr), ", vect_n=",
-                       repr(self.vect_n), ", vect_e=", repr(self.vect_e),
-                       ", vect_z=", repr(self.vect_z), ", vect_mag=",
-                       repr(self.vect_mag), ", vect_coord=",
-                       repr(self.vect_coord), ", dat_name=",
-                       repr(self.dat_name), ", dat_units=",
-                       repr(self.dat_units), ", scale_func=", repr_func, ")"])
-
-        # Reformat the numpy representations
-        out = out.replace('array', 'numpy.array')
-
-        return out
+        params = [
+            f"dat_ind={repr(self.dat_ind)}",
+            f"ocb_ind={repr(self.ocb_ind)}",
+            f"lat={repr(self.lat)}",
+            f"lt={repr(self.lt)}",
+            f"height={repr(self.height)}",
+            f"loc_coord={repr(self.loc_coord)}",
+            f"ocb_lat={repr(self.ocb_lat)}",
+            f"ocb_mlt={repr(self.ocb_mlt)}",
+            f"r_corr={repr(self.r_corr)}",
+            f"vect_n={repr(self.vect_n)}",
+            f"vect_e={repr(self.vect_e)}",
+            f"vect_z={repr(self.vect_z)}",
+            f"vect_mag={repr(self.vect_mag)}",
+            f"vect_coord={repr(self.vect_coord)}",
+            f"dat_name={repr(self.dat_name)}",
+            f"dat_units={repr(self.dat_units)}",
+            f"scale_func={repr(self.scale_func)}"
+        ]
+        return f"VectorData({', '.join(params)})"
 
     def __str__(self):
         """Provide user readable representation of the VectorData object."""
