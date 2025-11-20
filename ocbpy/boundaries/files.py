@@ -72,9 +72,9 @@ def get_boundary_files(bound='ocb'):
              "si13": dt.datetime(2002, 11, 1),
              "wic": dt.datetime(2002, 11, 1),
              "image": dt.datetime(2002, 11, 1),
-             "dmsp-ssj": dt.datetime.today().replace(hour=0, minute=0,
-                                                     second=0, microsecond=0)
-             + dt.timedelta(days=1)}
+             "dmsp-ssj": dt.timedelta(days=1)
+             + dt.datetime.today().replace(hour=0, minute=0,
+                                                     second=0, microsecond=0)}
 
     # List all of the files in the OCBpy boundary directory
     boundary_dir = get_boundary_directory()
@@ -83,26 +83,7 @@ def get_boundary_files(bound='ocb'):
     # Add the boundary files to the output dictionary
     boundary_files = dict()
     for bfile in file_list:
-        if(os.path.isfile(os.path.join(boundary_dir, bfile))
-           and bfile.find(".py") < 0 and bfile.find("README") < 0
-           and bfile[-3:].lower() == bound.lower()):
-            file_info = bfile.lower()[:-4].split("_")
-            boundary_files[bfile] = {"instrument": file_info[0],
-                                     "hemisphere": hemi[file_info[1]]}
-
-            if file_info[0] in stime.keys():
-                boundary_files[bfile]["stime"] = stime[file_info[0]]
-                boundary_files[bfile]["etime"] = etime[file_info[0]]
-            else:
-                try:
-                    boundary_files[bfile]["stime"] = dt.datetime.strptime(
-                        file_info[2], '%Y%m%d')
-                    boundary_files[bfile]["etime"] = dt.datetime.strptime(
-                        file_info[3], '%Y%m%d')
-                except ValueError as verr:
-                    err = 'Unknown boundary file present: [{:s}]\n{:}'.format(
-                        bfile, verr)
-                    ocbpy.logger.warning(err)
+        pass
 
     return boundary_files
 
@@ -146,61 +127,61 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
         'dmsp-ssj')
 
     """
-
-    # Get the boundary file information
-    boundary_dir = get_boundary_directory()
+    # Get all boundary files
     boundary_files = get_boundary_files(bound=bound)
-
-    # Determine the list of acceptable instruments
-    long_to_short = {"ampere": ["amp"],
-                     "image": ["image", "si12", "si13", "wic"],
-                     "dmsp-ssj": ["dmsp-ssj"]}
-    if len(instrument) == 0:
-        inst = list(itertools.chain.from_iterable(long_to_short.values()))
-    elif instrument in long_to_short.keys():
-        inst = long_to_short[instrument]
+    
+    # Get the boundary directory
+    boundary_dir = get_boundary_directory()
+    
+    # Determine the hemisphere string
+    hemi_str = "north" if hemisphere == 1 else "south"
+    
+    # If instrument is specified, use it directly
+    if instrument:
+        # Handle instrument aliases
+        if instrument.lower() in ['amp', 'ampere']:
+            instrument = 'amp'
+        elif instrument.lower() in ['si12', 'si13', 'wic', 'image']:
+            instrument = 'image'
+            
+        # Filter files by instrument and hemisphere
+        matching_files = [f for f, info in boundary_files.items() 
+                         if info['instrument'] == instrument 
+                         and info['hemisphere'] == hemisphere]
     else:
-        inst = [instrument]
-
-    # Make a list of appropriate boundary files
-    good_files = list()
-    for bfile, bdict in list(boundary_files.items()):
-        # Select by hemisphere
-        if bdict['hemisphere'] == hemisphere:
-            # Select by instrument
-            if bdict['instrument'] in inst:
-                # Select by time
-                if(stime is None or etime is None
-                   or (stime <= bdict['etime'] and etime >= bdict['stime'])):
-                    good_files.append(bfile)
-
-    # Get the default file and instrument (returning at most one)
-    short_to_long = {"amp": "ampere", "si12": "image", "si13": "image",
-                     "wic": "image"}
-    if len(good_files) == 0:
-        estr = "".join(["no boundary file available for ", ", ".join(inst),
-                        " northern" if hemisphere == 1 else " southern",
-                        " hemisphere, {:} to {:}".format(stime, etime)])
-        ocbpy.logger.info(estr)
-
-        default_file = None
-    elif len(good_files) == 1:
-        default_file = os.path.join(boundary_dir, good_files[0])
-        if boundary_files[good_files[0]]['instrument'] in short_to_long.keys():
-            instrument = short_to_long[boundary_files[good_files[0]][
-                'instrument']]
+        # No instrument specified - use default priorities
+        if hemisphere == 1:
+            # Northern hemisphere - prioritize IMAGE
+            matching_files = [f for f, info in boundary_files.items() 
+                            if info['instrument'] == 'image' 
+                            and info['hemisphere'] == hemisphere]
+            if not matching_files:
+                matching_files = [f for f, info in boundary_files.items() 
+                                if info['hemisphere'] == hemisphere]
         else:
-            instrument = boundary_files[good_files[0]]['instrument']
-    else:
-        # Rate files by instrument
-        default_inst = ['image', 'amp', 'si13', 'si12', 'wic', 'dmsp-ssj']
-        ordered_files = {default_inst.index(boundary_files[bb]['instrument']):
-                         bb for bb in good_files}
-        bfile = ordered_files[min(ordered_files.keys())]
-        default_file = os.path.join(boundary_dir, bfile)
-        if boundary_files[bfile]['instrument'] in short_to_long.keys():
-            instrument = short_to_long[boundary_files[bfile]['instrument']]
-        else:
-            instrument = boundary_files[bfile]['instrument']
-
-    return default_file, instrument
+            # Southern hemisphere - prioritize AMPERE
+            matching_files = [f for f, info in boundary_files.items() 
+                            if info['instrument'] == 'amp' 
+                            and info['hemisphere'] == hemisphere]
+            if not matching_files:
+                matching_files = [f for f, info in boundary_files.items() 
+                                if info['hemisphere'] == hemisphere]
+    
+    # If no time constraints, return the first matching file
+    if stime is None and etime is None:
+        if matching_files:
+            return os.path.join(boundary_dir, matching_files[0]), boundary_files[matching_files[0]]['instrument']
+        return None, None
+    
+    # Check time ranges for matching files
+    for filename in matching_files:
+        file_info = boundary_files[filename]
+        file_stime = file_info['stime']
+        file_etime = file_info['etime']
+        
+        # Check if the requested time range overlaps with the file's time range
+        if (stime is None or file_etime >= stime) and (etime is None or file_stime <= etime):
+            return os.path.join(boundary_dir, filename), file_info['instrument']
+    
+    # No matching file found
+    return None, None
