@@ -594,7 +594,14 @@ class VectorData(object):
 
     @lt.setter
     def lt(self, lt):
-        # Set the vector LT value and ensure the shape is correct
+        """Set the vector local time value and ensure the shape is correct.
+    
+        Parameters
+        ----------
+        lt : float or array-like
+            Vector local time in hours to be assigned
+        """
+        # Set the boundary local time value and ensure the shape is correct
         self._dat_attr_setter('_lt', lt)
         return
 
