@@ -1630,15 +1630,15 @@ class DualBoundary(object):
                 logger.warning(msg)
 
             # Revert each of the points using the correct scaling factor
-            imid = np.where((abs(ocb_lat) < abs(self.ocb.boundary_lat))
-                            & (abs(ocb_lat) >= abs(self.eab.boundary_lat)))[0]
+            imid = np.where((abs(ocb_lat) >= abs(self.eab.boundary_lat))
+                            & (abs(ocb_lat) < abs(self.ocb.boundary_lat)))[0]
             iout = np.where(abs(ocb_lat) < abs(self.eab.boundary_lat))[0]
 
             if len(imid) > 0:
-                lat[imid] = ocb_aacgm_boundary[imid] - (
-                    self.ocb.boundary_lat - ocb_lat[imid]) * (
+                lat[imid] = (
+                    ocb_lat[imid] - self.ocb.boundary_lat) * (
                         ocb_aacgm_boundary[imid] - eab_aacgm_boundary[imid]) / (
-                            self.ocb.boundary_lat - self.eab.boundary_lat)
+                            self.eab.boundary_lat - self.ocb.boundary_lat) - ocb_aacgm_boundary[imid]
                 lt[imid] = aacgm_mlt[imid]
 
             if len(iout) > 0:
@@ -1662,7 +1662,7 @@ class DualBoundary(object):
 
             # If needed, convert from magnetic to geographic coordinates
             if coords.lower().find('mag') < 0:
-                imag = list(imid) + list(iout)
+                imag = list(iout) + list(imid)
 
                 # Convert from mlt to longitude
                 lon = aacgmv2.convert_mlt(aacgm_mlt[imag],
