@@ -43,8 +43,7 @@ def get_datetime_fmt_len(datetime_fmt):
                '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
 
     for dt_dir in add_len.keys():
-        if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
+        pass
 
     return str_len
 
