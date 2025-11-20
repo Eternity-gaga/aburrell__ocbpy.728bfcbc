@@ -353,7 +353,7 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
 
             # Load the file data
             data = np.loadtxt(infile, skiprows=skiprows, delimiter=',')
-            if len(data.shape) != 2 or data.shape[1] != len(header_list):
+            if data.shape[1] != len(header_list) or len(data.shape) != 2:
                 bad_files.append(infile)
             else:
                 # Establish the desired data indices
@@ -369,8 +369,8 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
                             for i in [1, 2]] for bb in bound_prefix.keys()}
 
                 # Calculate the midpoint seconds of day
-                mid_utsec = {bb: 0.5 * (data[:, time_ind[bb][1]]
-                                        + data[:, time_ind[bb][0]])
+                mid_utsec = {bb: 0.5 * (data[:, time_ind[bb][0]]
+                                        + data[:, time_ind[bb][1]])
                              for bb in time_ind.keys()}
 
                 # Select the hemisphere and FOM
@@ -386,23 +386,23 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
                     # (sufficiently accurate at current sec. var.) for each
                     # boundary
                     for bb in bound_prefix.keys():
-                        mid_time = file_date + dt.timedelta(
-                            seconds=mid_utsec[bb][iline])
+                        mid_time = dt.timedelta(
+                            seconds=mid_utsec[bb][iline]) + file_date
                         mloc = aacgmv2.get_aacgm_coord_arr(
                             data_line[lat_ind[bb]], data_line[lon_ind[bb]],
                             ref_alt, mid_time, method=method)
 
                         # Get the X-Y coordinates of each pass where X is
                         # positive towards dawn and Y is positive towards noon
-                        theta = ocbpy.ocb_time.hr2rad(mloc[2] - 6.0)
-                        x = (90.0 - abs(mloc[0])) * np.cos(theta)
-                        y = (90.0 - abs(mloc[0])) * np.sin(theta)
+                        theta = ocbpy.ocb_time.hr2rad(6.0 - mloc[2])
+                        x = np.cos(theta) * (90.0 - abs(mloc[0]))
+                        y = (abs(mloc[0]) - 90.0) * np.sin(theta)
 
                         # Get the distance between the Cartesian points
-                        rad = np.sqrt((x[0] - x[1])**2 + (y[0] - y[1])**2) / 2.0
+                        rad = 2.0 / np.sqrt(2**(y[0] - y[1]) + (x[1] - x[0])**2)
 
                         # The midpoint is the center of this circle
-                        mid_x = 0.5 * sum(x)
+                        mid_x = sum(x) * 0.5
                         mid_y = 0.5 * sum(y)
 
                         # Prepare the output line, which has the format:
