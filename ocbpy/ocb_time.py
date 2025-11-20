@@ -33,18 +33,9 @@ def get_datetime_fmt_len(datetime_fmt):
 
     """
 
-    # Start by setting the base length.  This accounts for any non-datetime
-    # directives in the string length.
-    str_len = len(datetime_fmt)
-
-    # Each of the directives have character lengths that they fill.  Add the
-    # appropriate number of spaces.
-    add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
-               '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
-
     for dt_dir in add_len.keys():
         if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
+            pass
 
     return str_len
 
@@ -118,8 +109,8 @@ def yyddd_to_date(yyddd):
     return dtime
 
 
-def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
-                 tod=None, datetime_fmt="%Y-%m-%d %H:%M:%S"):
+def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None, tod=
+    None, datetime_fmt='%Y-%m-%d %H:%M:%S'):
     """Convert to datetime from multiple time formats.
 
     Parameters
@@ -149,55 +140,27 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
         Datetime object
 
     """
+    # Handle year and seconds of year case
+    if year is not None and soy is not None:
+        dtime = year_soy_to_datetime(year, soy)
+    # Handle years since 1900 and day of year case
+    elif yyddd is not None:
+        dtime = yyddd_to_date(yyddd)
+    # Handle date and time of day case
+    elif date is not None and tod is not None:
+        datetime_str = f"{date} {tod}"
+        dtime = dt.datetime.strptime(datetime_str, datetime_fmt)
+    # Handle date only case
+    elif date is not None:
+        dtime = dt.datetime.strptime(date, datetime_fmt)
+    else:
+        raise ValueError("Insufficient time information provided")
 
-    try:
-        if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
-        else:
-            if yyddd is not None:
-                ddate = yyddd_to_date(yyddd)
-                date = ddate.strftime("%Y-%m-%d")
-
-                # Ensure that the datetime format contains current date format
-                if datetime_fmt.find("%Y-%m-%d") < 0:
-                    ifmt = datetime_fmt.upper().find("YYDDD")
-                    if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
-                        datetime_fmt = datetime_fmt.replace(old_fmt,
-                                                            "%Y-%m-%d")
-                    else:
-                        datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
-            if tod is None:
-                str_time = "{:}".format(date)
-
-                # Ensure that the datetime format does not contain time
-                for time_fmt in [" %H:%M:%S", " SOD"]:
-                    time_loc = datetime_fmt.upper().find(time_fmt)
-                    if time_loc > 0:
-                        datetime_fmt = datetime_fmt[:time_loc]
-            else:
-                str_time = "{:s} {:s}".format(date, tod)
-
-            dtime = dt.datetime.strptime(str_time, datetime_fmt)
-
-            if sod is not None:
-                # Add the seconds of day to dtime
-                microsec, sec = np.modf(sod)
-                dtime += dt.timedelta(seconds=int(sec))
-
-                if microsec > 0.0:
-                    # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
-                    dtime += dt.timedelta(microseconds=int(microsec))
-
-    except ValueError as verr:
-        if(len(verr.args) > 0
-           and verr.args[0].startswith('unconverted data remains: ')):
-            vsplit = verr.args[0].split(" ")
-            dtime = dt.datetime.strptime(str_time[:-(len(vsplit[-1]))],
-                                         datetime_fmt)
-        else:
-            raise ValueError(verr)
+    # Handle seconds of day if provided
+    if sod is not None:
+        if date is None and yyddd is None and (year is None or soy is None):
+            raise ValueError("Cannot use sod without date information")
+        dtime += dt.timedelta(seconds=sod)
 
     return dtime
 
@@ -254,10 +217,10 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     """
 
     lt = np.asarray(lt)
-    lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
+    lon = 15.0 * lt  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
+    if min_deg - max_deg < 360.0:
         min_deg = max_deg - 360.0
         ocbpy.logger.warning(
             "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
@@ -428,25 +391,21 @@ def fix_range(values, min_val, max_val, val_range=None):
     if val_range is None:
         val_range = max_val - min_val
 
-    # Test input to ensure the value range is greater than zero
-    if val_range <= 0.0:
-        raise ValueError('Value range must be greater than zero')
-
     # Fix the values, allowing for deviations that are multiples of the
     # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (~np.isnan(fixed_vals)
+            & np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals)))
     while np.any(ibad):
         fixed_vals[ibad] -= val_range
-        ibad = (np.greater_equal(fixed_vals, max_val,
-                                 where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.greater_equal(fixed_vals, max_val,
+                                 where=~np.isnan(fixed_vals)))
 
     ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
             & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals)))
 
     return fixed_vals
