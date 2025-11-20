@@ -103,18 +103,16 @@ def yyddd_to_date(yyddd):
         Datetime object containing date information
 
     """
-    if not isinstance(yyddd, str):
-        raise ValueError("YYDDD must be a string")
-
-    # Remove any decimal data
-    yyddd = yyddd.split(".")[0]
-
-    # Select the year
-    year = int(yyddd[:-3]) + 1900
-
-    # Format the datetime string
-    dtime = dt.datetime.strptime("{:d} {:s}".format(year, yyddd[-3:]), "%Y %j")
-
+    # Extract years since 1900 (first 2 digits) and convert to integer
+    yy = int(yyddd[:2])
+    full_year = 1900 + yy
+    
+    # Extract day of year (last 3 digits) and convert to integer
+    ddd = int(yyddd[2:])
+    
+    # Create datetime object from year and day of year
+    dtime = dt.datetime.strptime(f"{full_year}-{ddd}", "%Y-%j")
+    
     return dtime
 
 
@@ -252,8 +250,6 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     (e.g., -180 to 360) are allowed.
 
     """
-
-    lt = np.asarray(lt)
     lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
@@ -309,13 +305,12 @@ def rad2hr(lon):
         Local time-like value in hours
 
     """
-
     lon = np.asarray(lon)
-    lt = lon * 12.0 / np.pi
-
-    # Ensure the local time range is realistic
+    lt = lon * 12.0 / np.pi  # 12 hours/π radians
+    
+    # Ensure the local time range is realistic (0-24 hours)
     lt = fix_range(lt, 0.0, 24.0)
-
+    
     return lt
 
 
