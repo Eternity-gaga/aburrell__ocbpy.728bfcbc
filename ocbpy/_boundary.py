@@ -718,6 +718,9 @@ class OCBoundary(object):
 
         # If needed, convert from magnetic to geographic coordinates
         if coords.lower().find('mag') < 0:
+            lat = aacgm_lat
+            lt = aacgm_mlt
+        else:
             # Convert from mlt to longitude
             lon = aacgmv2.convert_mlt(aacgm_mlt, self.dtime[self.rec_ind],
                                       m2a=True)
@@ -733,9 +736,6 @@ class OCBoundary(object):
 
             # Convert from longitude to solar local time
             lt = ocb_time.glon2slt(lon, self.dtime[self.rec_ind])
-        else:
-            lat = aacgm_lat
-            lt = aacgm_mlt
 
         return lat, lt
 
