@@ -32,21 +32,12 @@ def get_datetime_fmt_len(datetime_fmt):
     See the datetime documentation for meanings of the datetime directives
 
     """
-
-    # Start by setting the base length.  This accounts for any non-datetime
-    # directives in the string length.
-    str_len = len(datetime_fmt)
-
-    # Each of the directives have character lengths that they fill.  Add the
-    # appropriate number of spaces.
-    add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
-               '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
-
-    for dt_dir in add_len.keys():
-        if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
-
-    return str_len
+    # Create a datetime object with maximum possible values for each component
+    max_dt = dt.datetime(9999, 12, 31, 23, 59, 59, 999999)
+    # Format the datetime using the provided format string
+    formatted_str = max_dt.strftime(datetime_fmt)
+    # Return the length of the formatted string
+    return len(formatted_str)
 
 
 def year_soy_to_datetime(yyyy, soy):
@@ -187,7 +178,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
                 if microsec > 0.0:
                     # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
+                    microsec = np.ceil(1.0e6 * microsec)
                     dtime += dt.timedelta(microseconds=int(microsec))
 
     except ValueError as verr:
@@ -255,13 +246,6 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
 
     lt = np.asarray(lt)
     lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
-
-    # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
-        min_deg = max_deg - 360.0
-        ocbpy.logger.warning(
-            "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
-                min_deg, max_deg))
 
     lon = fix_range(lon, min_deg, max_deg, 360)
 
@@ -416,37 +400,15 @@ def fix_range(values, min_val, max_val, val_range=None):
         Values adjusted to lie min_val <= fixed_vals < max_val
 
     """
-
-    # Cast output as array-like
-    fixed_vals = np.asarray(values)
-
-    # Test input to ensure the maximum is greater than the minimum
-    if min_val >= max_val:
-        raise ValueError('Minimum is not less than the maximum')
-
-    # Determine the allowable range
+    values = np.asarray(values)
     if val_range is None:
         val_range = max_val - min_val
-
-    # Test input to ensure the value range is greater than zero
-    if val_range <= 0.0:
-        raise ValueError('Value range must be greater than zero')
-
-    # Fix the values, allowing for deviations that are multiples of the
-    # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
-    while np.any(ibad):
-        fixed_vals[ibad] -= val_range
-        ibad = (np.greater_equal(fixed_vals, max_val,
-                                 where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
-
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
-    while np.any(ibad):
-        fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
-
+    
+    # Adjust values to be within [0, val_range) first
+    fixed_vals = values % val_range
+    
+    # Then shift to [min_val, max_val)
+    if min_val != 0:
+        fixed_vals = fixed_vals + min_val
+    
     return fixed_vals
