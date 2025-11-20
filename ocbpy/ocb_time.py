@@ -169,12 +169,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                         datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
             if tod is None:
                 str_time = "{:}".format(date)
-
-                # Ensure that the datetime format does not contain time
-                for time_fmt in [" %H:%M:%S", " SOD"]:
-                    time_loc = datetime_fmt.upper().find(time_fmt)
-                    if time_loc > 0:
-                        datetime_fmt = datetime_fmt[:time_loc]
             else:
                 str_time = "{:s} {:s}".format(date, tod)
 
@@ -255,13 +249,6 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
 
     lt = np.asarray(lt)
     lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
-
-    # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
-        min_deg = max_deg - 360.0
-        ocbpy.logger.warning(
-            "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
-                min_deg, max_deg))
 
     lon = fix_range(lon, min_deg, max_deg, 360)
 
