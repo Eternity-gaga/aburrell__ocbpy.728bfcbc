@@ -232,13 +232,6 @@ def load_vorticity_ascii_data(vortfile, save_all=False):
         # Initialise the output dictionary
         vkeys = ["YEAR", "MONTH", "DAY", "UTH", "VORTICITY", "MLT",
                  "CENTRE_MLAT", "DATETIME"]
-        if save_all:
-            vkeys.extend(["R1BM1", "R1BM2", "R2BM1", "R2BM2", "AREA",
-                          "CENTRE_GLAT", "CENTRE_GLON", "C1_GLAT", "C1_GLON",
-                          "C2_GLAT", "C2_GLON", "C3_GLAT", "C3_GLON",
-                          "C4_GLAT", "C4_GLON", "CENTRE_MLON", "C1_MLAT",
-                          "C1_MLON", "C2_MLAT", "C2_MLON", "C3_MLAT",
-                          "C3_MLON", "C4_MLAT", "C4_MLON"])
         vdata = {vk: list() for vk in vkeys}
         vkeys = set(vkeys)
 
@@ -279,58 +272,6 @@ def load_vorticity_ascii_data(vortfile, save_all=False):
                 dtime = (dt.datetime.strptime(stime, "%Y %m %d")
                          + dt.timedelta(seconds=np.floor(hh * 3600.0)))
                 vinc += 1
-            elif vinc == 1:
-                # This is a number of entries line
-                if len(vsplit) != 1:
-                    estr = "".join(["unexpected line encountered when number",
-                                    " of entries line expected ",
-                                    "[{:s}]".format(vline)])
-                    ocbpy.logger.error(estr)
-                    fvort.close()
-                    return None
-
-                # Save the number of entries
-                nentries = int(vsplit[0])
-                vinc += 1
-            else:
-                # This is an entry.  For each entry there are three lines
-                ninc = 0
-                while ninc < nentries:
-                    # Save the time data
-                    vdata['YEAR'].append(yy)
-                    vdata['MONTH'].append(mm)
-                    vdata['DAY'].append(dd)
-                    vdata['UTH'].append(hh)
-                    vdata['DATETIME'].append(dtime)
-
-                    for bklist in bkeys:
-                        # Test to see that this line has the right number of
-                        # columns
-                        if len(vsplit) != len(bklist):
-                            estr = "".join(["unexpected line encountered ",
-                                            "for a data block ",
-                                            "[{:s}]".format(vline)])
-                            ocbpy.logger.error(estr)
-                            fvort.close()
-                            return None
-
-                        # Save all desired keys
-                        gkeys = list(vkeys.intersection(bklist))
-
-                        for gk in gkeys:
-                            ik = bklist.index(gk)
-                            vdata[gk].append(float(vsplit[ik]))
-
-                        # Move to next line
-                        vline = fvort.readline()
-                        vsplit = vline.split()
-
-                    # All data lines for this entry have been processed,
-                    # block line incriment
-                    ninc += 1
-
-                # All entries in block have been processed, reset incriment
-                vinc = 0
 
             # Move to next line
             vline = fvort.readline()
