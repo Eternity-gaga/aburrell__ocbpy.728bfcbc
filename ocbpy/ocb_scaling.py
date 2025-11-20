@@ -527,7 +527,6 @@ class VectorData(object):
                     ocbpy.logger.warning(
                         '{:s}, unsetting boundary inputs'.format(str(verr)))
                     self.ocb_lat = np.nan
-                    self.ocb_mlt = np.nan
                     self.r_corr = np.nan
 
                     if self.dat_ind.shape == ():
