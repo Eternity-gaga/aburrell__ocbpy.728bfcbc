@@ -741,27 +741,40 @@ class VectorData(object):
             If the required input is undefined or incorrect
 
         """
-        # When defining quadrants, we will need the vector information in
-        # magnetic coordinates
-        if self.loc_coord != "magnetic" or self.vect_coord != "magnetic":
-            raise ValueError('need magnetic coordinates to define quadrants')
+        # Check if required inputs are defined and in magnetic coordinates
+        if (np.all(np.isnan(self.ocb_aacgm_mlt)) or np.all(np.isnan(self.lt)) or
+            np.all(np.isnan(self.pole_angle)) or np.all(np.isnan(self.vect_n)) or
+            np.all(np.isnan(self.vect_e))):
+            raise ValueError("Required inputs are undefined")
+    
+        if self.loc_coord != 'magnetic' or self.vect_coord != 'magnetic':
+            raise ValueError("Both location and vector coordinates must be magnetic")
 
-        # Test input, where it is allowable to have empty vector input
-        if np.all(np.isnan(self.ocb_aacgm_mlt)):
-            raise ValueError("OCB pole location required")
+        # Calculate the OCB pole quadrant
+        # Determine if OCB pole is east or west of vector location
+        mlt_diff = self.ocb_aacgm_mlt - self.lt
+        # Normalize MLT difference to be between -12 and 12 hours
+        mlt_diff = np.where(mlt_diff > 12, mlt_diff - 24, 
+                           np.where(mlt_diff < -12, mlt_diff + 24, mlt_diff))
+    
+        # East if MLT difference is positive (OCB pole is east of vector)
+        is_east = mlt_diff > 0
+        # North if pole angle is less than 90 degrees
+        is_north = self.pole_angle < 90
+    
+        # Assign OCB quadrants based on position relative to vector
+        self.ocb_quad = np.where(is_north, 
+                                np.where(is_east, 1, 2),  # North: 1 (E) or 2 (W)
+                                np.where(is_east, 4, 3))  # South: 4 (E) or 3 (W)
 
-        if np.all(np.isnan(self.lt)):
-            raise ValueError("Vector location required")
-
-        if np.all(np.isnan(self.pole_angle)):
-            raise ValueError("vector angle in poles-vector triangle required")
-
-        # Determine where the OCB pole is relative to the data vector
-        self.ocb_quad = vectors.define_pole_quadrants(
-            self.lt, self.ocb_aacgm_mlt, self.pole_angle)
-
-        # Now determine which quadrant the vector is pointed into
-        self.vec_quad = vectors.define_vect_quadrants(self.vect_n, self.vect_e)
+        # Calculate the vector quadrant based on its components
+        # Positive N and E components = quadrant 1
+        # Positive N and negative E = quadrant 2
+        # Negative N and negative E = quadrant 3
+        # Negative N and positive E = quadrant 4
+        self.vec_quad = np.where(self.vect_n >= 0,
+                                np.where(self.vect_e >= 0, 1, 2),
+                                np.where(self.vect_e >= 0, 4, 3))
 
         return
 
