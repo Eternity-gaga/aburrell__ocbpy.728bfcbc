@@ -15,6 +15,17 @@ import ocbpy
 
 
 def get_datetime_fmt_len(datetime_fmt):
+
+    # Start by setting the base length.  This accounts for any non-datetime
+    # directives in the string length.
+    str_len = len(datetime_fmt)
+
+    # Each of the directives have character lengths that they fill.  Add the
+    # appropriate number of spaces.
+    add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
+               '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
+
+    return str_len
     """Get the lenght of a string line needed for a specific datetime format.
 
     Parameters
@@ -33,20 +44,9 @@ def get_datetime_fmt_len(datetime_fmt):
 
     """
 
-    # Start by setting the base length.  This accounts for any non-datetime
-    # directives in the string length.
-    str_len = len(datetime_fmt)
-
-    # Each of the directives have character lengths that they fill.  Add the
-    # appropriate number of spaces.
-    add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
-               '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
-
     for dt_dir in add_len.keys():
         if datetime_fmt.find(dt_dir) >= 0:
             str_len += add_len[dt_dir]
-
-    return str_len
 
 
 def year_soy_to_datetime(yyyy, soy):
@@ -216,13 +216,12 @@ def deg2hr(lon):
         Local time-like value in hours
 
     """
-
     lon = np.asarray(lon)
-    lt = lon / 15.0  # 12 hr/180 deg = 1/15 hr/deg
-
-    # Ensure the local time range is realistic
+    lt = lon / 15.0  # 360 deg/24 hr = 15 deg/hr
+    
+    # Ensure the local time range is realistic (0-24 hours)
     lt = fix_range(lt, 0.0, 24.0)
-
+    
     return lt
 
 
@@ -257,7 +256,7 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
+    if max_deg + min_deg < 360.0:
         min_deg = max_deg - 360.0
         ocbpy.logger.warning(
             "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
