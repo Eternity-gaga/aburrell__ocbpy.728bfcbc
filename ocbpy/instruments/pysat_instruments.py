@@ -214,11 +214,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                     if key in sig.args:
                         init_keys[key] = kwargs[key]
 
-                # Clean DualBoundary kwargs from kwarg input
-                for key in init_keys:
-                    if key in kwargs.keys():
-                        del kwargs[key]
-
             if 'ocb_instrument' not in init_keys.keys():
                 init_keys['ocb_instrument'] = instrument
 
@@ -248,10 +243,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
     # Get a list of all necessary pysat data names
     pysat_names = [mlat_name, mlt_name]
-
-    for pkey in evar_names:
-        if pkey in pysat_inst.variables and pkey not in pysat_names:
-            pysat_names.append(pkey)
 
     for pkey in curl_evar_names:
         if pkey in pysat_inst.variables and pkey not in pysat_names:
@@ -284,20 +275,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
             if oattr not in ocb_names:
                 ocb_names.append(oattr)
 
-            for vinit in vector_names[eattr].keys():
-                if vinit in vector_reqs:
-                    if vector_names[eattr][vinit] not in pysat_inst.variables:
-                        raise ValueError("unknown vector name {:}".format(
-                            vector_names[eattr][vinit]))
-                    else:
-                        if vector_names[eattr][vinit] not in pysat_names:
-                            pysat_names.append(vector_names[eattr][vinit])
-
-                        if oattr not in vector_attrs.keys():
-                            vector_attrs[oattr] = list()
-                        vector_attrs[oattr].append(vector_names[eattr][vinit])
-                    vdim += 1
-
     # Determine how many of the pysat names are variables
     pysat_var_names = len(pysat_names)
     if not pysat_inst.pandas_format:
@@ -307,9 +284,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
     # Append the remaining OCB output names
     for eattr in evar_names:
-        ocb_names.append("{:s}_{:s}".format(eattr, bname))
-
-    for eattr in curl_evar_names:
         ocb_names.append("{:s}_{:s}".format(eattr, bname))
 
     # Extract the height, if possible
@@ -395,10 +369,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     # See if the data has more dimensions than the OCB coordinates
     if len(dat_coords) > len(ocb_coords):
         combo_shape = list(lat.shape)
-        for dcoord in dat_coords:
-            if dcoord not in ocb_coords:
-                ocb_coords.append(dcoord)
-                combo_shape.append(pysat_inst[dcoord].shape[0])
 
         # Reverse and transpose the arrays
         combo_shape.reverse()
@@ -411,17 +381,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
     # Initialise the OCB output
     ocb_output = dict()
-    for oattr in ocb_names:
-        eattr = oattr[:-1 * len(bname) - 1]
-        if eattr in vector_names.keys():
-            for vattr in ocb_vect_attrs:
-                ovattr = '_'.join([oattr, vattr])
-                ovattr = ovattr.replace('_ocb_', '_')
-                if bname != "ocb":
-                    ovattr = ovattr.replace("ocb", bname)
-                ocb_output[ovattr] = np.full(lat.shape, np.nan, dtype=float)
-        else:
-            ocb_output[oattr] = np.full(lat.shape, np.nan, dtype=float)
 
     # Cycle through the data, matching data and OCB records
     idat = 0
@@ -508,12 +467,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                     vout = ocbscal.VectorData(vind, ocb.rec_ind, lat[iout],
                                               lt[iout], **vector_init)
                     vout.set_ocb(ocb)
-
-                    # Assign the vector attributes to the output
-                    for vattr in ocb_vect_attrs:
-                        ovattr = '_'.join([oattr, vattr])
-                        ovattr = ovattr.replace('_ocb_', '_')
-                        ocb_output[ovattr][iout] = getattr(vout, vattr)
 
             if hasattr(ocb, "ocb"):
                 unscaled_r = ocb.ocb.r[ocb.ocb.rec_ind] + ocb_output[
