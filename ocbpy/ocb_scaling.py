@@ -324,7 +324,7 @@ class VectorData(object):
         """
         # Ensure the shape is correct
         if np.asarray(dat_val).shape == () and self.dat_ind.shape != ():
-            dat_val = np.full(shape=self.dat_ind.shape, fill_value=dat_val)
+            pass
 
         self.__setattr__(dat_name, dat_val)
         return
