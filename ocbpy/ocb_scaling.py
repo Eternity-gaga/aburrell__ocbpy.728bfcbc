@@ -664,20 +664,7 @@ class VectorData(object):
                                              method=trace_method)
                 self._assign_normal_coord_output(out_coord)
             else:
-                # Cycle through the boundary indices
-                for i, ocb.rec_ind in enumerate(self.ocb_ind):
-                    # Handle time different, depending on the OCB and
-                    # data shapes. Calcualte the coordinates and save the output
-                    if self.ocb_ind.shape == self.dat_ind.shape:
-                        out_coord = ocb.normal_coord(self.lat[i], self.lt[i],
-                                                     coords=self.loc_coord,
-                                                     height=self.height[i])
-                    else:
-                        out_coord = ocb.normal_coord(self.lat, self.lt,
-                                                     coords=self.loc_coord,
-                                                     height=self.height,
-                                                     method=trace_method)
-                    self._assign_normal_coord_output(out_coord, i)
+                pass
 
         # Exit if the OCB coordinates can't be calculated at this location
         if(np.all(np.isnan(self.ocb_lat)) or np.all(np.isnan(self.ocb_mlt))
