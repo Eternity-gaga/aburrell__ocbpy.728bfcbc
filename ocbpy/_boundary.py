@@ -1177,7 +1177,6 @@ class DualBoundary(object):
 
         # Set the EAB output
         if hasattr(self.eab, "aacgm_boundary_lat"):
-            eab_blat = self.eab.aacgm_boundary_lat[self.eab.rec_ind]
             eab_bmlt = self.eab.aacgm_boundary_mlt[self.eab.rec_ind]
         else:
             eab_blat = None
