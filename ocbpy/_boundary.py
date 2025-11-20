@@ -1453,7 +1453,7 @@ class DualBoundary(object):
 
         # Test to ensure that all points fall into a region
         iocb = np.where(abs(ocb_lat) >= abs(self.ocb.boundary_lat))[0]
-        if len(iocb) + len(imid) + len(iout) < len(aacgm_lat):
+        if len(iocb) + len(iout) < len(aacgm_lat):
             msg = "not all points fall into a boundary region"
             if np.isnan(ocb_aacgm_boundary).any() or np.isnan(
                     eab_aacgm_boundary).any():
