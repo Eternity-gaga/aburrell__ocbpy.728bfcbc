@@ -607,8 +607,6 @@ def reshape_pad_mask_flatten(data, mask):
         else:
             raise ValueError('different shapes for the same dimesions')
     else:
-        # Reshape this data variable for existing dims
-        data_dims = [dim for dim in mask.dims if dim in data.dims]
         flat = data.transpose(*data_dims, ...).values
 
         # Pad by adding the additional dimensions if needed
