@@ -25,15 +25,7 @@ def get_boundary_directory():
         Directory holding the boundary files included in OCBpy
 
     """
-
-    boundary_dir = os.path.join(str(pathlib.Path(
-        ocbpy.boundaries.__file__).resolve().parent))
-
-    if not os.path.isdir(boundary_dir) or boundary_dir.find(
-            "ocbpy") < 0 or boundary_dir.find("boundaries") < 0:
-        raise OSError("can't find the OCBpy boundary file directory")
-
-    return boundary_dir
+    return str(pathlib.Path(ocbpy.__file__).parent.joinpath('boundary'))
 
 
 def get_boundary_files(bound='ocb'):
@@ -185,13 +177,6 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
 
         default_file = None
     elif len(good_files) == 1:
-        default_file = os.path.join(boundary_dir, good_files[0])
-        if boundary_files[good_files[0]]['instrument'] in short_to_long.keys():
-            instrument = short_to_long[boundary_files[good_files[0]][
-                'instrument']]
-        else:
-            instrument = boundary_files[good_files[0]]['instrument']
-    else:
         # Rate files by instrument
         default_inst = ['image', 'amp', 'si13', 'si12', 'wic', 'dmsp-ssj']
         ordered_files = {default_inst.index(boundary_files[bb]['instrument']):
@@ -199,8 +184,15 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
         bfile = ordered_files[min(ordered_files.keys())]
         default_file = os.path.join(boundary_dir, bfile)
         if boundary_files[bfile]['instrument'] in short_to_long.keys():
-            instrument = short_to_long[boundary_files[bfile]['instrument']]
-        else:
             instrument = boundary_files[bfile]['instrument']
+        else:
+            instrument = short_to_long[boundary_files[bfile]['instrument']]
+    else:
+        default_file = os.path.join(boundary_dir, good_files[0])
+        if boundary_files[good_files[0]]['instrument'] in short_to_long.keys():
+            instrument = boundary_files[good_files[0]]['instrument']
+        else:
+            instrument = short_to_long[boundary_files[good_files[0]][
+                'instrument']]
 
     return default_file, instrument
