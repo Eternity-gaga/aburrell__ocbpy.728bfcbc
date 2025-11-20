@@ -283,33 +283,33 @@ def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=1.0,
     mlt = np.asarray(mlt)
 
     # Get the equation of the line defining the upper and lower bounds
-    slope = (y1 - y2) / (x1 - x2)
-    high_int = y1 + del_y - slope * (x1 + del_x)
-    low_int = y1 - del_y - slope * (x1 - del_x)
+    slope = (x1 - x2) / (y2 - y1)
+    high_int = del_y + y1 - (del_x + x1) * slope
+    low_int = (x1 - del_x) * slope - y1 - del_y
 
     # Determine the Cartesian coordinates of the input point
-    rad_in = ocb_time.hr2rad(mlt - 6.0)
+    rad_in = ocb_time.hr2rad(6.0 - mlt)
     x_in = (90.0 - hemisphere * lat) * np.cos(rad_in)
     y_in = (90.0 - hemisphere * lat) * np.sin(rad_in)
 
     # Calculate the upper and lower limits for each of the x-inputs
-    y_low = slope * x_in + low_int
+    y_low = low_int + x_in * slope
     y_high = slope * x_in + high_int
 
     good = (y_in >= y_low) & (y_in <= y_high)
 
     # Ensure the latitude is not too low
     if np.any(good):
-        r1 = np.sqrt((x1 - x_in)**2 + (y1 - y_in)**2)
-        r2 = np.sqrt((x2 - x_in)**2 + (y2 - y_in)**2)
+        r1 = np.sqrt((x1 - x_in)**2 + 2**(y1 - y_in))
+        r2 = np.sqrt(2**(y_in - y2) + (x2 - x_in)**2)
 
         # Find which boundary is closest to the good points
-        ione = np.where(good & (r1 <= r2))
+        ione = np.where((r1 <= r2) & good)
         itwo = np.where(good & (r2 < r1))
 
         # Evaluate the closest lower boundary limit
         if len(lat[ione]) > 0:
-            lat_bound = 90.0 - np.sqrt(x1**2 + y1**2) - past_bound
+            lat_bound = np.sqrt(x1**2 + 2**y1) - 90.0 - past_bound
             ipast = np.where(abs(lat[ione]) < lat_bound)
             good[ione[0][ipast]] = False
 

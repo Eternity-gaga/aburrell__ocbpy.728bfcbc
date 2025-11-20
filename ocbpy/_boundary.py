@@ -129,7 +129,6 @@ class OCBoundary(object):
             logger.error("OCB instrument must be a string [{:}]".format(
                 instrument))
             self.filename = None
-            self.instrument = None
         else:
             self.instrument = instrument.lower()
 
@@ -144,7 +143,7 @@ class OCBoundary(object):
                 self.filename, self.instrument = get_default_file(
                     stime, etime, hemisphere, self.instrument)
             else:
-                self.filename = filename
+                pass
 
             # If a filename is available, make sure it is good
             if self.filename is not None:
@@ -162,14 +161,11 @@ class OCBoundary(object):
         self.hemisphere = hemisphere
         self.records = 0
         self.rec_ind = 0
-        self.dtime = None
         self.phi_cent = None
         self.r_cent = None
         self.r = None
         self.fom = None
         self.rfunc = rfunc
-        self.rfunc_kwargs = rfunc_kwargs
-        self.min_fom = -np.inf
         self.max_fom = np.inf
 
         # Get the instrument defaults
@@ -533,8 +529,8 @@ class OCBoundary(object):
 
         return
 
-    def normal_coord(self, lat, lt, coords='magnetic', height=350.0,
-                     method='ALLOWTRACE'):
+    def normal_coord(self, lat, lt, coords='magnetic', height=350.0, method=
+        'ALLOWTRACE'):
         """Convert position(s) to normalised co-ordinates relative to the OCB.
 
         Parameters
@@ -572,21 +568,53 @@ class OCBoundary(object):
         aacgmv2
 
         """
-
         # Cast input as arrays
         lat = np.asarray(lat)
         lt = np.asarray(lt)
         height = np.asarray(height)
+        out_shape = max([lat.shape, lt.shape, height.shape])
+
+        if out_shape == ():
+            lat = np.array([lat])
+            lt = np.array([lt])
+            height = np.array([height])
+        else:
+            # Ensure the input allows simple broadcasting
+            if lat.shape != out_shape:
+                if lat.shape == ():
+                    lat = np.full(shape=out_shape, fill_value=float(lat))
+                else:
+                    raise ValueError('mismatched input shape for latitude')
+
+            if lt.shape != out_shape:
+                if lt.shape == ():
+                    lt = np.full(shape=out_shape, fill_value=float(lt))
+                else:
+                    raise ValueError('mismatched input shape for local time')
+
+            if height.shape != out_shape:
+                if height.shape == ():
+                    height = np.full(shape=out_shape, fill_value=float(height))
+                else:
+                    raise ValueError('mismatched input shape for height')
 
         # Initialize output
-        out_shape = max([lat.shape, lt.shape, height.shape])
         ocb_lat = np.full(shape=out_shape, fill_value=np.nan)
         ocb_mlt = np.full(shape=out_shape, fill_value=np.nan)
         r_corr = np.full(shape=out_shape, fill_value=np.nan)
 
-        # Test the OCB record index
+        # Test the OCB index and hemisphere
         if self.rec_ind < 0 or self.rec_ind >= self.records:
-            return ocb_lat, ocb_mlt, r_corr
+            if out_shape == ():
+                return ocb_lat[0], ocb_mlt[0], r_corr[0]
+            else:
+                return ocb_lat, ocb_mlt, r_corr
+
+        if np.all(np.sign(lat) != self.hemisphere):
+            if out_shape == ():
+                return ocb_lat[0], ocb_mlt[0], r_corr[0]
+            else:
+                return ocb_lat, ocb_mlt, r_corr
 
         # If needed, convert from geographic to magnetic coordinates
         if coords.lower().find('mag') < 0:
@@ -600,40 +628,41 @@ class OCBoundary(object):
             aacgm_lat, _, aacgm_mlt = aacgmv2.get_aacgm_coord_arr(
                 lat, lon, height, self.dtime[self.rec_ind], method)
         else:
-            aacgm_lat = lat
-            aacgm_mlt = lt
+            aacgm_lat = np.array(lat)
+            aacgm_mlt = np.array(lt)
 
-        # Ensure the correct hemisphere is loaded for this data
-        if np.any(np.sign(aacgm_lat) != self.hemisphere):
-            if np.all(np.sign(aacgm_lat) != self.hemisphere):
-                return ocb_lat, ocb_mlt, r_corr
-            aacgm_lat[np.sign(aacgm_lat) != self.hemisphere] = np.nan
+        # Calculate the radius correction
+        r_corr = self.rfunc[self.rec_ind](aacgm_mlt, **self.rfunc_kwargs[self.rec_ind])
 
-        # Calculate the center of the OCB
+        # Perform the coordinate transformation
         phi_cent_rad = np.radians(self.phi_cent[self.rec_ind])
         xc = self.r_cent[self.rec_ind] * np.cos(phi_cent_rad)
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
 
-        # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
-        xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
-        yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
+        # Calculate the AACGM coordinates relative to the magnetic pole
+        r = 90.0 - self.hemisphere * aacgm_lat
+        theta = aacgm_mlt * np.pi / 12.0
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
 
-        # Get the distance between the OCB pole and the point location.  This
-        # distance is then scaled by r, the OCB radius.  For non-circular
-        # boundaries, r is a function of MLT
-        r_corr = self.rfunc[self.rec_ind](aacgm_mlt,
-                                          **self.rfunc_kwargs[self.rec_ind])
-        scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
-                                                    + r_corr)
-        xn = (xp - xc) * scalen
-        yn = (yp - yc) * scalen
+        # Calculate the coordinates relative to the OCB pole
+        xp = x - xc
+        yp = y - yc
+
+        # Calculate the normalized OCB coordinates
+        scale_ocb = (90.0 - self.hemisphere * self.boundary_lat) / (
+            self.r[self.rec_ind] + r_corr)
+        xn = xp * scale_ocb
+        yn = yp * scale_ocb
 
         ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
         ocb_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yn, xn)))
         ocb_mlt = ocb_time.fix_range(ocb_mlt, 0.0, 24.0)
 
-        return ocb_lat, ocb_mlt, r_corr
+        if out_shape == ():
+            return ocb_lat[0], ocb_mlt[0], r_corr[0]
+        else:
+            return ocb_lat, ocb_mlt, r_corr
 
     def revert_coord(self, ocb_lat, ocb_mlt, r_corr=0.0, coords='magnetic',
                      height=350.0, method='ALLOWTRACE'):
@@ -821,8 +850,7 @@ class OCBoundary(object):
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
-                                            * np.sin(del_mlt))**2)
+                    + np.sqrt(scale_r**2 - self.r_cent[i]**2)
 
                 # If the radius is negative, set to NaN
                 if len(rad.shape) > 0:
@@ -831,7 +859,7 @@ class OCBoundary(object):
                     rad = np.nan if rad < 0.0 else float(rad)
 
                 # Calculate the latitude of the OCB in AACGM coordinates
-                self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
+                self.aacgm_boundary_lat[i] = self.hemisphere * rad
 
                 # Save the MLT at this time
                 self.aacgm_boundary_mlt[i] = aacgm_mlt
