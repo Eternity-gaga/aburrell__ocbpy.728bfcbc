@@ -741,10 +741,6 @@ class VectorData(object):
             If the required input is undefined or incorrect
 
         """
-        # When defining quadrants, we will need the vector information in
-        # magnetic coordinates
-        if self.loc_coord != "magnetic" or self.vect_coord != "magnetic":
-            raise ValueError('need magnetic coordinates to define quadrants')
 
         # Test input, where it is allowable to have empty vector input
         if np.all(np.isnan(self.ocb_aacgm_mlt)):
