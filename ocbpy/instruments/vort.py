@@ -85,9 +85,6 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
         raise IOError("vorticity file cannot be opened [{:s}]".format(
             vortfile))
 
-    if not isinstance(outfile, str):
-        raise IOError("output filename is not a string [{:}]".format(outfile))
-
     # Read the vorticity data
     vdata = load_vorticity_ascii_data(vortfile, save_all=save_all)
     need_keys = ["VORTICITY", "CENTRE_MLAT", "DATETIME", "MLT"]
@@ -102,25 +99,9 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
         vstart = vdata['DATETIME'][0] - dt.timedelta(seconds=max_sdiff + 1)
         vend = vdata['DATETIME'][-1] + dt.timedelta(seconds=max_sdiff + 1)
 
-        # If hemisphere isn't specified, set it here
-        if hemisphere == 0:
-            hemisphere = np.sign(np.nanmax(vdata['CENTRE_MLAT']))
-
-            # Ensure that all data is in the same hemisphere
-            if hemisphere == 0:
-                hemisphere = np.sign(np.nanmin(vdata['CENTRE_MLAT']))
-            elif hemisphere != np.sign(np.nanmin(vdata['CENTRE_MLAT'])):
-                raise ValueError("".join(["cannot process observations from ",
-                                          "both hemispheres at the same time;",
-                                          " set hemisphere=+/-1 to choose."]))
-
         # Initialize the OCBoundary object
         ocb = ocbpy.OCBoundary(ocbfile, stime=vstart, etime=vend,
                                instrument=instrument, hemisphere=hemisphere)
-    elif hemisphere == 0:
-        # If the OCBoundary object is specified and hemisphere isn't use
-        # the OCBoundary object to specify the hemisphere
-        hemisphere = ocb.hemisphere
 
     # Test the OCB data
     if ocb.records == 0:
@@ -154,10 +135,6 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
         # Write header line
         outline = "#DATE TIME"
 
-        if save_all:
-            vkeys = [kk for kk in vdata.keys() if kk != "DATETIME"]
-            outline = " ".join([outline, " ".join(vkeys)])
-
         outline = " ".join([outline, "OCB_LAT OCB_MLT NORM_VORT\n"])
         fout.write(outline)
 
@@ -183,11 +160,6 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
                 else:
                     nlat, nmlt, _, ncor = nout
                     rad = ocb.ocb.r[ocb.rec_ind] + ncor
-
-                if scale_func is None:
-                    nvort = vdata['VORTICITY'][ivort]
-                else:
-                    nvort = scale_func(vdata['VORTICITY'][ivort], rad, ref_r)
 
                 # Format the output line
                 #    DATE TIME (SAVE_ALL) OCB_LAT OCB_MLT NORM_VORT
