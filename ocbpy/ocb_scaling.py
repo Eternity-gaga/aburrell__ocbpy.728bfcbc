@@ -304,9 +304,6 @@ class VectorData(object):
             Value to be assigned to attribute specified by name
 
         """
-        # Ensure the shape is correct
-        if np.asarray(ocb_val).shape == () and self.ocb_ind.shape != ():
-            ocb_val = np.full(shape=self.ocb_ind.shape, fill_value=ocb_val)
 
         self.__setattr__(ocb_name, ocb_val)
         return
