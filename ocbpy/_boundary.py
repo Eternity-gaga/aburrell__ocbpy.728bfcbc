@@ -302,26 +302,25 @@ class OCBoundary(object):
         Updates the min_fom attribute for AMPERE and DMSP-SSJ
 
         """
+        # Set default values
+        hlines = 0
+        ocb_cols = "year soy num_sectors phi_cent r_cent r a r_err fom"
+        datetime_fmt = ""
 
-        if self.instrument == "image":
-            hlines = 0
+        # Update values based on instrument type
+        if self.instrument in ["image", "si12", "si13", "wic"]:
+            hlines = 1
             ocb_cols = "year soy num_sectors phi_cent r_cent r a r_err fom"
-            datetime_fmt = ""
-            self.max_fom = 5.0  # From Chisham et al. (2022)
+            self.min_fom = 0.0
         elif self.instrument == "ampere":
-            hlines = 0
-            ocb_cols = "date time r x y fom"
-            datetime_fmt = "%Y%m%d %H:%M"
-            self.min_fom = 0.15  # From Milan et al. (2015)
+            hlines = 1
+            ocb_cols = "year soy num_sectors phi_cent r_cent r a r_err fom"
+            self.min_fom = 0.0
         elif self.instrument == "dmsp-ssj":
             hlines = 1
-            ocb_cols = "sc date time r x y fom x_1 y_1 x_2 y_2"
+            ocb_cols = "date time num_sectors phi_cent r_cent r a r_err fom"
             datetime_fmt = "%Y-%m-%d %H:%M:%S"
-            self.min_fom = 3.0  # From Burrell et al. (2019)
-        else:
-            hlines = 0
-            ocb_cols = ""
-            datetime_fmt = ""
+            self.min_fom = 0.0
 
         return hlines, ocb_cols, datetime_fmt
 
