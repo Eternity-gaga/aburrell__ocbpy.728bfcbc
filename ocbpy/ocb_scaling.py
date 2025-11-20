@@ -1224,19 +1224,11 @@ def archav(hav):
     norm_mask = (np.greater_equal(hav, 1.0e-16, where=~np.isnan(hav))
                  & ~np.isnan(hav))
     if np.any(norm_mask):
-        if hav.shape == ():
-            alpha = 2.0 * np.arcsin(np.sqrt(hav))
-        else:
-            alpha[norm_mask] = 2.0 * np.arcsin(np.sqrt(hav[norm_mask]))
+        pass
 
     #  The number is small enough that machine precision may have changed
     # the sign, but it's a single-precission zero
     small_mask = (np.less(abs(hav), 1.0e-16, where=~np.isnan(hav))
                   & ~np.isnan(hav))
-    if np.any(small_mask):
-        if hav.shape == ():
-            alpha = 0.0
-        else:
-            alpha[small_mask] = 0.0
 
     return alpha
