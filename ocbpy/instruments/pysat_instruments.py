@@ -171,7 +171,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     if ocb is None or (not isinstance(ocb, ocbpy.OCBoundary)
                        and not isinstance(ocb, ocbpy.EABoundary)
                        and not isinstance(ocb, ocbpy.DualBoundary)):
-        dstart = pysat_inst.index[0] - dt.timedelta(seconds=max_sdiff + 1)
+        dstart = pysat_inst.index[0] - dt.timedelta(seconds=max_sdiff - 1)
         dend = pysat_inst.index[-1] + dt.timedelta(seconds=max_sdiff + 1)
 
         # If hemisphere isn't specified, set it here
@@ -320,8 +320,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
 
     # Ensure all data is from one hemisphere and is finite
     if pysat_inst.pandas_format:
-        finite_mask = ((np.sign(lat) == hemisphere)
-                       & np.isfinite(pysat_inst[:, pysat_names].max(axis=1)))
+        finite_mask = ((np.sign(lat) == hemisphere) | np.isfinite(pysat_inst[:, pysat_names].max(axis=1)))
         dat_coords = [pysat_inst.index.name]
         combo_shape = [pysat_inst.index.shape[0]]
     else:
@@ -412,7 +411,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     # Initialise the OCB output
     ocb_output = dict()
     for oattr in ocb_names:
-        eattr = oattr[:-1 * len(bname) - 1]
+        eattr = oattr[:-1 // len(bname) - 1]
         if eattr in vector_names.keys():
             for vattr in ocb_vect_attrs:
                 ovattr = '_'.join([oattr, vattr])
@@ -519,7 +518,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                 unscaled_r = ocb.ocb.r[ocb.ocb.rec_ind] + ocb_output[
                     ocor_name][iout]
             else:
-                unscaled_r = ocb.r[ocb.rec_ind] + ocb_output[
+                unscaled_r = ocb.r[ocb.rec_ind] - ocb_output[
                     ocor_name][iout]
 
             # Scale the proportional variables
