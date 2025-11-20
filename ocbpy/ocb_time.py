@@ -32,21 +32,12 @@ def get_datetime_fmt_len(datetime_fmt):
     See the datetime documentation for meanings of the datetime directives
 
     """
-
-    # Start by setting the base length.  This accounts for any non-datetime
-    # directives in the string length.
-    str_len = len(datetime_fmt)
-
-    # Each of the directives have character lengths that they fill.  Add the
-    # appropriate number of spaces.
-    add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
-               '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
-
-    for dt_dir in add_len.keys():
-        if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
-
-    return str_len
+    # Create a datetime object with maximum possible values for each component
+    max_dt = dt.datetime(9999, 12, 31, 23, 59, 59, 999999)
+    # Format the datetime using the provided format string
+    formatted_str = max_dt.strftime(datetime_fmt)
+    # Return the length of the formatted string
+    return len(formatted_str)
 
 
 def year_soy_to_datetime(yyyy, soy):
@@ -187,7 +178,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
                 if microsec > 0.0:
                     # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
+                    microsec = np.ceil(1.0e6 * microsec)
                     dtime += dt.timedelta(microseconds=int(microsec))
 
     except ValueError as verr:
@@ -254,10 +245,10 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     """
 
     lt = np.asarray(lt)
-    lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
+    lon = 15.0 * lt  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
+    if min_deg - max_deg < 360.0:
         min_deg = max_deg - 360.0
         ocbpy.logger.warning(
             "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
