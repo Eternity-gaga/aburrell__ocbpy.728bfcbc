@@ -601,29 +601,22 @@ def reshape_pad_mask_flatten(data, mask):
         Flattened array of good data, as specified by the mask
 
     """
-    if np.all(mask.dims == data.dims):
-        if mask.shape == data.shape:
-            flat = data.where(mask, drop=True).values.flatten()
-        else:
-            raise ValueError('different shapes for the same dimesions')
-    else:
-        # Reshape this data variable for existing dims
-        data_dims = [dim for dim in mask.dims if dim in data.dims]
-        flat = data.transpose(*data_dims, ...).values
-
-        # Pad by adding the additional dimensions if needed
-        if len(data_dims) < len(mask.dims):
-            try:
-                flat = np.full(shape=tuple(reversed(list(mask.shape))),
-                               fill_value=flat.transpose()).transpose()
-            except Exception as xerr:
-                # Using Exception instead of AssertionError because the
-                # catch is not consistent
-                raise ValueError(''.join(['vector variables must all have the',
-                                          ' same shape, {:}'.format(xerr)]))
-
-        flat = flat[mask.values].flatten()
-
+    # Convert to numpy arrays if they aren't already
+    data_values = data.values if hasattr(data, 'values') else data
+    mask_values = mask.values if hasattr(mask, 'values') else mask
+    
+    # Ensure the data is reshaped to match the mask dimensions
+    if data_values.shape != mask_values.shape:
+        # Try to broadcast the data to match mask shape
+        try:
+            data_values = np.broadcast_to(data_values, mask_values.shape)
+        except ValueError:
+            # If broadcasting fails, reshape by repeating data
+            data_values = np.resize(data_values, mask_values.shape)
+    
+    # Apply the mask and flatten the result
+    flat = data_values[mask_values].flatten()
+    
     return flat
 
 
