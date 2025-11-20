@@ -309,13 +309,12 @@ def rad2hr(lon):
         Local time-like value in hours
 
     """
-
     lon = np.asarray(lon)
-    lt = lon * 12.0 / np.pi
-
-    # Ensure the local time range is realistic
+    lt = lon * 12.0 / np.pi  # 12 hours/π radians
+    
+    # Ensure the local time range is realistic (0-24 hours)
     lt = fix_range(lt, 0.0, 24.0)
-
+    
     return lt
 
 
