@@ -33,22 +33,11 @@ def test_file(filename):
     Python can only allocate 2GB of data without crashing
 
     """
-
     if not path.isfile(filename):
-        ocbpy.logger.warning("name provided is not a file")
         return False
-
-    fsize = path.getsize(filename)
-
-    if(fsize > 2.0e9):
-        ocbpy.logger.warning(
-            "File size [{:.2f} GB > 2 GB]".format(fsize * 1e-9))
-        return False
-    elif(fsize == 0):
-        ocbpy.logger.warning("empty file [{:s}]".format(filename))
-        return False
-
-    return True
+    
+    file_size = path.getsize(filename)
+    return file_size < 2 * 1024**3
 
 
 def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
