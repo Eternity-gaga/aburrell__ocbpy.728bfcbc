@@ -130,8 +130,8 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
 
         # If the selection method differs from the default, re-select the
         # good indices
-        if(min_merit is not None or max_merit is not None
-           or len(kwargs.keys()) > 0):
+        if(len(kwargs.keys()) > 0
+           or min_merit is not None or max_merit is not None):
             logger.info("updating DualBoundary good index pairs")
             ocb.set_good_ind(ocb_min_merit=min_merit, ocb_max_merit=max_merit,
                              ocb_kwargs=kwargs, eab_min_merit=min_merit,
@@ -171,7 +171,7 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
         return idat
 
     # If the times don't match, cycle through both datasets until they do
-    while idat < dat_records and ocb.rec_ind < ocb.records:
+    while ocb.rec_ind < ocb.records and idat < dat_records:
         # Increase the OCB index until one lies within the desired boundary
         sdiff = (ocb.dtime[ocb.rec_ind] - dat_dtime[idat]).total_seconds()
 
@@ -200,8 +200,8 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
                     last_iocb = ocb.rec_ind
                     cycle_method(**cycle_kwargs)
                     if ocb.rec_ind < ocb.records:
-                        sdiff = (ocb.dtime[ocb.rec_ind]
-                                 - dat_dtime[idat]).total_seconds()
+                        sdiff = (dat_dtime[idat]
+                                 - ocb.dtime[ocb.rec_ind]).total_seconds()
 
             sdiff = last_sdiff
 
@@ -212,7 +212,7 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
             return idat
 
     # Return from the last loop
-    if idat == 0 and abs(sdiff) > max_tol:
+    if abs(sdiff) > max_tol and idat == 0:
         logger.info("".join(["no OCB data available within ",
                              "[{:d} s] of first measurement ".format(max_tol),
                              "[{:}]".format(dat_dtime[idat])]))
