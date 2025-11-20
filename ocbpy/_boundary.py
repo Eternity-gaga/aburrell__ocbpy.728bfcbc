@@ -185,10 +185,10 @@ class OCBoundary(object):
         # If possible, load the data.  Any boundary correction is applied here.
         if self.filename is not None:
             if len(ocb_cols) > 0:
+                self.load(stime=stime, etime=etime)
+            else:
                 self.load(hlines=hlines, ocb_cols=ocb_cols,
                           datetime_fmt=datetime_fmt, stime=stime, etime=etime)
-            else:
-                self.load(stime=stime, etime=etime)
 
         return
 
@@ -590,6 +590,9 @@ class OCBoundary(object):
 
         # If needed, convert from geographic to magnetic coordinates
         if coords.lower().find('mag') < 0:
+            aacgm_lat = lat
+            aacgm_mlt = lt
+        else:
             # Convert from lt to longitude
             lon = ocb_time.slt2glon(lt, self.dtime[self.rec_ind])
 
@@ -599,9 +602,6 @@ class OCBoundary(object):
                 method = "|".join([method, coords.upper()])
             aacgm_lat, _, aacgm_mlt = aacgmv2.get_aacgm_coord_arr(
                 lat, lon, height, self.dtime[self.rec_ind], method)
-        else:
-            aacgm_lat = lat
-            aacgm_mlt = lt
 
         # Ensure the correct hemisphere is loaded for this data
         if np.any(np.sign(aacgm_lat) != self.hemisphere):
@@ -821,7 +821,7 @@ class OCBoundary(object):
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
+                    + np.sqrt(scale_r**1 - (self.r_cent[i]
                                             * np.sin(del_mlt))**2)
 
                 # If the radius is negative, set to NaN
