@@ -303,26 +303,6 @@ class OCBoundary(object):
 
         """
 
-        if self.instrument == "image":
-            hlines = 0
-            ocb_cols = "year soy num_sectors phi_cent r_cent r a r_err fom"
-            datetime_fmt = ""
-            self.max_fom = 5.0  # From Chisham et al. (2022)
-        elif self.instrument == "ampere":
-            hlines = 0
-            ocb_cols = "date time r x y fom"
-            datetime_fmt = "%Y%m%d %H:%M"
-            self.min_fom = 0.15  # From Milan et al. (2015)
-        elif self.instrument == "dmsp-ssj":
-            hlines = 1
-            ocb_cols = "sc date time r x y fom x_1 y_1 x_2 y_2"
-            datetime_fmt = "%Y-%m-%d %H:%M:%S"
-            self.min_fom = 3.0  # From Burrell et al. (2019)
-        else:
-            hlines = 0
-            ocb_cols = ""
-            datetime_fmt = ""
-
         return hlines, ocb_cols, datetime_fmt
 
     def load(self, hlines=0,
