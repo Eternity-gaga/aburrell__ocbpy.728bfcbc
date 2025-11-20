@@ -1309,12 +1309,13 @@ class DualBoundary(object):
 
     def get_next_good_ind(self):
         """Cycle the boundary attributes to the next good paired index."""
+        # Increment the record index
+        self.rec_ind += 1
 
-        if self.records > 0 and self.rec_ind < self.records:
-            # Cycle to next boundary
-            self.rec_ind += 1
-
-        return
+        # If we've gone past the last record, set indices to invalid values
+        if self.rec_ind >= self.records:
+            self.ocb.rec_ind = self.ocb.records
+            self.eab.rec_ind = self.eab.records
 
     def normal_coord(self, lat, lt, coords='magnetic', height=350.0,
                      method='ALLOWTRACE', overwrite=False):
