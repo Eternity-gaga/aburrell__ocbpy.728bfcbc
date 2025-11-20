@@ -426,7 +426,7 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Determine the allowable range
     if val_range is None:
-        val_range = max_val - min_val
+        pass
 
     # Test input to ensure the value range is greater than zero
     if val_range <= 0.0:
@@ -441,9 +441,6 @@ def fix_range(values, min_val, max_val, val_range=None):
         ibad = (np.greater_equal(fixed_vals, max_val,
                                  where=~np.isnan(fixed_vals))
                 & ~np.isnan(fixed_vals))
-
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
         ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
