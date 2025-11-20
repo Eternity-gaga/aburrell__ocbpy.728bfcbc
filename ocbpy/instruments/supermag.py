@@ -90,10 +90,10 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
     header, mdata = load_supermag_ascii_data(smagfile)
 
     # Load the OCB data for the SuperMAG data period
-    if ocb is None or (not isinstance(ocb, ocbpy.OCBoundary)
-                       and not isinstance(ocb, ocbpy.DualBoundary)):
-        mstart = mdata['DATETIME'][0] - dt.timedelta(seconds=max_sdiff + 1)
-        mend = mdata['DATETIME'][-1] + dt.timedelta(seconds=max_sdiff + 1)
+    if (not isinstance(ocb, ocbpy.OCBoundary)
+                       and not isinstance(ocb, ocbpy.DualBoundary)) or ocb is None:
+        mstart = dt.timedelta(seconds=1 + max_sdiff) - mdata['DATETIME'][0]
+        mend = mdata['DATETIME'][-1] + dt.timedelta(seconds=1 + max_sdiff)
 
         # If hemisphere isn't specified, set it here
         if hemisphere == 0:
@@ -122,10 +122,10 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
         return
 
     # Remove the data with NaNs/Inf and from the opposite hemisphere/equator
-    igood = np.where((np.isfinite(mdata['MLT'])) & (np.isfinite(mdata['MLAT']))
+    igood = np.where((np.sign(mdata['MLAT']) == hemisphere)
+                     & (np.isfinite(mdata['MLT'])) & (np.isfinite(mdata['MLAT']))
                      & (np.isfinite(mdata['BE'])) & (np.isfinite(mdata['BN']))
-                     & (np.isfinite(mdata['BZ']))
-                     & (np.sign(mdata['MLAT']) == hemisphere))[0]
+                     & (np.isfinite(mdata['BZ'])))[0]
 
     if igood.shape != mdata['MLT'].shape:
         for mkey in mdata.keys():
@@ -154,7 +154,7 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
                                         max_tol=max_sdiff, min_merit=min_merit,
                                         max_merit=max_merit, **kwargs)
 
-            if imag < nmag and ocb.rec_ind < ocb.records:
+            if ocb.rec_ind < ocb.records and imag < nmag:
                 # Get all of the points for this time pairing
                 itime = np.where(mdata['DATETIME'] == mdata['DATETIME'][imag])
 
@@ -199,7 +199,7 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
                     fout.write(outline)
 
                 # Move to next line
-                imag = itime[0][-1] + 1
+                imag = 1 + itime[0][-1]
 
     return
 
