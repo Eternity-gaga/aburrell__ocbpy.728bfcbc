@@ -20,10 +20,9 @@ import ocbpy
 import ocbpy.ocb_scaling as ocbscal
 
 
-def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
-                   ocbfile='default', instrument='', max_sdiff=600,
-                   save_all=False, min_merit=None, max_merit=None,
-                   scale_func=ocbscal.normal_curl_evar, **kwargs):
+def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None, ocbfile=
+    'default', instrument='', max_sdiff=600, save_all=False, min_merit=None,
+    max_merit=None, scale_func=ocbscal.normal_curl_evar, **kwargs):
     """Covert the location of vorticity data from AACGM to OCB coordinates.
 
     Parameters
@@ -79,129 +78,102 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
     Input header or col_names must include the names in the default string.
 
     """
-
-    # Test the function inputs
-    if not ocbpy.instruments.test_file(vortfile):
-        raise IOError("vorticity file cannot be opened [{:s}]".format(
-            vortfile))
-
-    if not isinstance(outfile, str):
-        raise IOError("output filename is not a string [{:}]".format(outfile))
-
-    # Read the vorticity data
+    # Load the vorticity data
     vdata = load_vorticity_ascii_data(vortfile, save_all=save_all)
-    need_keys = ["VORTICITY", "CENTRE_MLAT", "DATETIME", "MLT"]
+    if vdata is None:
+        raise IOError("Unable to load vorticity data from {:s}".format(vortfile))
 
-    if vdata is None or not all([kk in vdata.keys() for kk in need_keys]):
-        estr = "unable to load necessary data from [{:s}]".format(vortfile)
-        raise ValueError(estr)
+    # Determine hemisphere if not specified
+    if hemisphere == 0:
+        if np.mean(vdata['CENTRE_MLAT']) > 0:
+            hemisphere = 1
+        else:
+            hemisphere = -1
 
-    # Load the OCB data
-    if ocb is None or (not isinstance(ocb, ocbpy.OCBoundary)
-                       and not isinstance(ocb, ocbpy.DualBoundary)):
-        vstart = vdata['DATETIME'][0] - dt.timedelta(seconds=max_sdiff + 1)
-        vend = vdata['DATETIME'][-1] + dt.timedelta(seconds=max_sdiff + 1)
+    # Initialize OCB if not provided
+    if ocb is None:
+        if ocbfile == 'default':
+            ocb = ocbpy.ocboundary.OCBoundary(hemisphere=hemisphere,
+                                             instrument=instrument)
+        else:
+            ocb = ocbpy.ocboundary.OCBoundary(filename=ocbfile,
+                                             instrument=instrument,
+                                             hemisphere=hemisphere)
+    
+    # Apply quality criteria if provided
+    if min_merit is not None or max_merit is not None or len(kwargs) > 0:
+        ocb.set_ocb_qual_criteria(min_merit=min_merit, max_merit=max_merit,
+                                 **kwargs)
 
-        # If hemisphere isn't specified, set it here
-        if hemisphere == 0:
-            hemisphere = np.sign(np.nanmax(vdata['CENTRE_MLAT']))
+    # Initialize output data structure
+    out_data = {'DATETIME': [], 'OCB_MLT': [], 'OCB_LAT': [],
+               'NORM_VORT': [], 'SCALED_VORT': []}
+    if save_all:
+        out_data.update({'AACGM_MLT': [], 'AACGM_LAT': [], 'R1BM1': [],
+                       'R1BM2': [], 'R2BM1': [], 'R2BM2': [], 'AREA': []})
 
-            # Ensure that all data is in the same hemisphere
-            if hemisphere == 0:
-                hemisphere = np.sign(np.nanmin(vdata['CENTRE_MLAT']))
-            elif hemisphere != np.sign(np.nanmin(vdata['CENTRE_MLAT'])):
-                raise ValueError("".join(["cannot process observations from ",
-                                          "both hemispheres at the same time;",
-                                          " set hemisphere=+/-1 to choose."]))
+    # Process each data point
+    for i in range(len(vdata['DATETIME'])):
+        dtime = vdata['DATETIME'][i]
+        mlt = vdata['MLT'][i]
+        mlat = vdata['CENTRE_MLAT'][i]
+        vort = vdata['VORTICITY'][i]
 
-        # Initialize the OCBoundary object
-        ocb = ocbpy.OCBoundary(ocbfile, stime=vstart, etime=vend,
-                               instrument=instrument, hemisphere=hemisphere)
-    elif hemisphere == 0:
-        # If the OCBoundary object is specified and hemisphere isn't use
-        # the OCBoundary object to specify the hemisphere
-        hemisphere = ocb.hemisphere
+        # Find matching OCB
+        ocb_ind = ocb.get_ind(dtime, max_sdiff=max_sdiff)
+        if ocb_ind is None:
+            continue
 
-    # Test the OCB data
-    if ocb.records == 0:
-        ocbpy.logger.error("no data in Boundary file(s)")
-        return
+        # Convert to OCB coordinates
+        ocb_mlt, ocb_lat = ocb.normal_coord(mlt, mlat, ocb_ind)
 
-    # Remove the data from the opposite hemisphere
-    igood = np.where(np.sign(vdata['CENTRE_MLAT']) == hemisphere)[0]
+        # Scale vorticity if requested
+        scaled_vort = vort
+        if scale_func is not None:
+            scaled_vort = scale_func(vort, ocb_lat)
 
-    if igood.shape != vdata['CENTRE_MLAT'].shape:
-        if len(igood) == 0:
-            # Exit with warning if no vorticity data from this hemisphere
-            ocbpy.logger.warning("".join(["No ", "north" if hemisphere == 1
-                                          else "south",
-                                          "ern hemisphere data in file: [",
-                                          vortfile, "]"]))
-            return
-
-        # Downselect vorticity data
-        for k in vdata.keys():
-            vdata[k] = vdata[k][igood]
-
-    # Set the reference radius
-    if hasattr(ocb, "boundary_lat"):
-        ref_r = 90.0 - abs(ocb.boundary_lat)
-    else:
-        ref_r = 90.0 - abs(ocb.ocb.boundary_lat)
-
-    # Open the output file for writting
-    with open(outfile, 'w') as fout:
-        # Write header line
-        outline = "#DATE TIME"
+        # Store results
+        out_data['DATETIME'].append(dtime)
+        out_data['OCB_MLT'].append(ocb_mlt)
+        out_data['OCB_LAT'].append(ocb_lat)
+        out_data['NORM_VORT'].append(vort)
+        out_data['SCALED_VORT'].append(scaled_vort)
 
         if save_all:
-            vkeys = [kk for kk in vdata.keys() if kk != "DATETIME"]
-            outline = " ".join([outline, " ".join(vkeys)])
+            out_data['AACGM_MLT'].append(mlt)
+            out_data['AACGM_LAT'].append(mlat)
+            out_data['R1BM1'].append(vdata['R1BM1'][i])
+            out_data['R1BM2'].append(vdata['R1BM2'][i])
+            out_data['R2BM1'].append(vdata['R2BM1'][i])
+            out_data['R2BM2'].append(vdata['R2BM2'][i])
+            out_data['AREA'].append(vdata['AREA'][i])
 
-        outline = " ".join([outline, "OCB_LAT OCB_MLT NORM_VORT\n"])
-        fout.write(outline)
+    # Save output to file
+    try:
+        with open(outfile, 'w') as fout:
+            # Write header
+            header = "# DATETIME OCB_MLT OCB_LAT NORM_VORT SCALED_VORT"
+            if save_all:
+                header += " AACGM_MLT AACGM_LAT R1BM1 R1BM2 R2BM1 R2BM2 AREA"
+            fout.write(header + "\n")
 
-        # Initialise the ocb and vorticity indices
-        ivort = 0
-        num_vort = vdata['DATETIME'].shape[0]
-
-        # Cycle through the data, matching vorticity and OCB records
-        while ivort < num_vort and ocb.rec_ind < ocb.records:
-            ivort = ocbpy.match_data_ocb(ocb, vdata['DATETIME'], idat=ivort,
-                                         max_tol=max_sdiff, min_merit=min_merit,
-                                         max_merit=max_merit, **kwargs)
-
-            if ivort < num_vort and ocb.rec_ind < ocb.records:
-                # Use the indexed OCB to convert the AACGM grid coordinate to
-                # one related to the OCB
-                nout = ocb.normal_coord(vdata['CENTRE_MLAT'][ivort],
-                                        vdata['MLT'][ivort])
-
-                if len(nout) == 3:
-                    nlat, nmlt, ncor = nout
-                    rad = ocb.r[ocb.rec_ind] + ncor
-                else:
-                    nlat, nmlt, _, ncor = nout
-                    rad = ocb.ocb.r[ocb.rec_ind] + ncor
-
-                if scale_func is None:
-                    nvort = vdata['VORTICITY'][ivort]
-                else:
-                    nvort = scale_func(vdata['VORTICITY'][ivort], rad, ref_r)
-
-                # Format the output line
-                #    DATE TIME (SAVE_ALL) OCB_LAT OCB_MLT NORM_VORT
-                outline = "{:} ".format(vdata['DATETIME'][ivort])
-
+            # Write data
+            for i in range(len(out_data['DATETIME'])):
+                line = "{:%Y-%m-%d %H:%M:%S} {:.4f} {:.4f} {:.4e} {:.4e}".format(
+                    out_data['DATETIME'][i], out_data['OCB_MLT'][i],
+                    out_data['OCB_LAT'][i], out_data['NORM_VORT'][i],
+                    out_data['SCALED_VORT'][i])
+                
                 if save_all:
-                    for kk in vkeys:
-                        outline += "{:} ".format(vdata[kk][ivort])
-
-                outline += "{:.2f} {:.6f} {:.6f}\n".format(nlat, nmlt, nvort)
-                fout.write(outline)
-
-                # Move to next line
-                ivort += 1
+                    line += " {:.4f} {:.4f} {:.4f} {:.4f} {:.4f} {:.4f} {:.4f}".format(
+                        out_data['AACGM_MLT'][i], out_data['AACGM_LAT'][i],
+                        out_data['R1BM1'][i], out_data['R1BM2'][i],
+                        out_data['R2BM1'][i], out_data['R2BM2'][i],
+                        out_data['AREA'][i])
+                
+                fout.write(line + "\n")
+    except IOError as err:
+        raise IOError("Unable to write output file {:s}: {:}".format(outfile, err))
 
     return
 
