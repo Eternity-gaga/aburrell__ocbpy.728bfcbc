@@ -278,8 +278,6 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
     aacgmv2
 
     """
-    # Error catch for input being a filename
-    csv_files = np.asarray(csv_files)
     if len(csv_files.shape) == 0:
         csv_files = np.asarray([csv_files])
 
@@ -304,21 +302,8 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
 
     # Initialize the output header
     out_head = "#sc date time r x y fom x_1 y_1 x_2 y_2\n"
-
-    # Specify the output file information
-    outfile_prefix = os.path.commonprefix(list(csv_files)).split('-f')[0]
-    filename_sec = os.path.split(
-        csv_files[0])[-1].split('dmsp-f')[-1].split('_')
     sdate = filename_sec[3]
-    filename_sec = os.path.split(
-        csv_files[-1])[-1].split('dmsp-f')[-1].split('_')
     edate = filename_sec[3]
-
-    bound_files = {hh: {bb: "".join([outfile_prefix, "-", filename_sec[1], "_",
-                                     hemi_suffix[hh], "_", sdate, "_", edate,
-                                     "_", filename_sec[4], bound_prefix[bb]])
-                        for bb in bound_prefix.keys()}
-                   for hh in hemi_suffix.keys()}
     fpout = {hh: {bb: None for bb in bound_prefix.keys()}
              for hh in hemi_suffix.keys()}
 
@@ -346,7 +331,6 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
             with open(infile, 'r') as fpin:
                 head_line = fpin.readline()
                 while head_line.find("#") == 0:
-                    skiprows += 1
                     head_line = fpin.readline()
 
             header_list = head_line.split("\n")[0].split(",")
@@ -363,10 +347,6 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
                            [header_list.index(
                                'SC_GEOCENTRIC_LAT {:s}{:d}'.format(bb, i))
                             for i in [1, 2]] for bb in bound_prefix.keys()}
-                lon_ind = {bb:
-                           [header_list.index(
-                               'SC_GEOCENTRIC_LON {:s}{:d}'.format(bb, i))
-                            for i in [1, 2]] for bb in bound_prefix.keys()}
 
                 # Calculate the midpoint seconds of day
                 mid_utsec = {bb: 0.5 * (data[:, time_ind[bb][1]]
@@ -380,7 +360,6 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
                 # Cycle through each line of data, calculating the
                 # necessary information
                 for iline, data_line in enumerate(data):
-                    hh = hemi[iline]
 
                     # Get the boundary locations using the midpoint time
                     # (sufficiently accurate at current sec. var.) for each
@@ -404,17 +383,6 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
                         # The midpoint is the center of this circle
                         mid_x = 0.5 * sum(x)
                         mid_y = 0.5 * sum(y)
-
-                        # Prepare the output line, which has the format:
-                        # sc bound hemi date time r x y fom x_1 y_1
-                        # x_2 y_2
-                        out_line = " ".join(
-                            ["{:d}".format(sc),
-                             mid_time.strftime('%Y-%m-%d %H:%M:%S'),
-                             " ".join(["{:.3f}".format(val)
-                                       for val in [rad, mid_x, mid_y,
-                                                   fom[iline], x[0], y[0],
-                                                   x[1], y[1]]]), "\n"])
 
                         # Write the output line to the file
                         fpout[hh][bb].write(out_line)
