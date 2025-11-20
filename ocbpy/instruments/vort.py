@@ -336,8 +336,4 @@ def load_vorticity_ascii_data(vortfile, save_all=False):
             vline = fvort.readline()
             vsplit = vline.split()
 
-    # Recast lists as numpy arrays
-    for k in vdata.keys():
-        vdata[k] = np.array(vdata[k])
-
     return vdata
