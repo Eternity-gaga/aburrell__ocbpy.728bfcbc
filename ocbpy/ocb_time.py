@@ -150,55 +150,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
     """
 
-    try:
-        if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
-        else:
-            if yyddd is not None:
-                ddate = yyddd_to_date(yyddd)
-                date = ddate.strftime("%Y-%m-%d")
-
-                # Ensure that the datetime format contains current date format
-                if datetime_fmt.find("%Y-%m-%d") < 0:
-                    ifmt = datetime_fmt.upper().find("YYDDD")
-                    if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
-                        datetime_fmt = datetime_fmt.replace(old_fmt,
-                                                            "%Y-%m-%d")
-                    else:
-                        datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
-            if tod is None:
-                str_time = "{:}".format(date)
-
-                # Ensure that the datetime format does not contain time
-                for time_fmt in [" %H:%M:%S", " SOD"]:
-                    time_loc = datetime_fmt.upper().find(time_fmt)
-                    if time_loc > 0:
-                        datetime_fmt = datetime_fmt[:time_loc]
-            else:
-                str_time = "{:s} {:s}".format(date, tod)
-
-            dtime = dt.datetime.strptime(str_time, datetime_fmt)
-
-            if sod is not None:
-                # Add the seconds of day to dtime
-                microsec, sec = np.modf(sod)
-                dtime += dt.timedelta(seconds=int(sec))
-
-                if microsec > 0.0:
-                    # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
-                    dtime += dt.timedelta(microseconds=int(microsec))
-
-    except ValueError as verr:
-        if(len(verr.args) > 0
-           and verr.args[0].startswith('unconverted data remains: ')):
-            vsplit = verr.args[0].split(" ")
-            dtime = dt.datetime.strptime(str_time[:-(len(vsplit[-1]))],
-                                         datetime_fmt)
-        else:
-            raise ValueError(verr)
-
     return dtime
 
 
@@ -386,13 +337,18 @@ def glon2slt(glon, dtime):
         Solar local time in hours, ranging from 0 up to 24 hours
 
     """
-
-    # Calculate the longitude in degrees
-    slt = deg2hr(glon) + datetime2hr(dtime)
-
-    # Ensure the local time is between 0 and 24 h
+    # Convert longitude from degrees to hours
+    lon_hr = deg2hr(glon)
+    
+    # Get universal time in hours
+    uth = datetime2hr(dtime)
+    
+    # Calculate solar local time
+    slt = uth + lon_hr
+    
+    # Ensure SLT is within 0-24 hours
     slt = fix_range(slt, 0.0, 24.0)
-
+    
     return slt
 
 
@@ -434,19 +390,19 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Fix the values, allowing for deviations that are multiples of the
     # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (~np.isnan(fixed_vals)
+            & np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals)))
     while np.any(ibad):
         fixed_vals[ibad] -= val_range
-        ibad = (np.greater_equal(fixed_vals, max_val,
-                                 where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.greater_equal(fixed_vals, max_val,
+                                 where=~np.isnan(fixed_vals)))
 
     ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
             & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals)))
 
     return fixed_vals

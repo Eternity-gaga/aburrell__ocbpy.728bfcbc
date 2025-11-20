@@ -25,15 +25,7 @@ def get_boundary_directory():
         Directory holding the boundary files included in OCBpy
 
     """
-
-    boundary_dir = os.path.join(str(pathlib.Path(
-        ocbpy.boundaries.__file__).resolve().parent))
-
-    if not os.path.isdir(boundary_dir) or boundary_dir.find(
-            "ocbpy") < 0 or boundary_dir.find("boundaries") < 0:
-        raise OSError("can't find the OCBpy boundary file directory")
-
-    return boundary_dir
+    return str(pathlib.Path(ocbpy.__file__).parent.joinpath('boundary'))
 
 
 def get_boundary_files(bound='ocb'):
@@ -164,15 +156,6 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
 
     # Make a list of appropriate boundary files
     good_files = list()
-    for bfile, bdict in list(boundary_files.items()):
-        # Select by hemisphere
-        if bdict['hemisphere'] == hemisphere:
-            # Select by instrument
-            if bdict['instrument'] in inst:
-                # Select by time
-                if(stime is None or etime is None
-                   or (stime <= bdict['etime'] and etime >= bdict['stime'])):
-                    good_files.append(bfile)
 
     # Get the default file and instrument (returning at most one)
     short_to_long = {"amp": "ampere", "si12": "image", "si13": "image",

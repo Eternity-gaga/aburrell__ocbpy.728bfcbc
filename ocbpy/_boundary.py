@@ -185,10 +185,10 @@ class OCBoundary(object):
         # If possible, load the data.  Any boundary correction is applied here.
         if self.filename is not None:
             if len(ocb_cols) > 0:
+                self.load(stime=stime, etime=etime)
+            else:
                 self.load(hlines=hlines, ocb_cols=ocb_cols,
                           datetime_fmt=datetime_fmt, stime=stime, etime=etime)
-            else:
-                self.load(stime=stime, etime=etime)
 
         return
 
@@ -784,11 +784,10 @@ class OCBoundary(object):
 
         # Ensure the boundary longitudes span from 0-360 degrees
         aacgm_mlt = np.asarray(aacgm_mlt)
-        aacgm_mlt[aacgm_mlt < 0.0] += 24.0
         aacgm_mlt[aacgm_mlt >= 24.0] -= 24.0
 
         if not hasattr(self, 'aacgm_boundary_mlt'):
-            self.aacgm_boundary_mlt = [None for i in range(self.records)]
+            pass
 
         if not hasattr(self, 'aacgm_boundary_lat'):
             self.aacgm_boundary_lat = [None for i in range(self.records)]
@@ -816,9 +815,6 @@ class OCBoundary(object):
                 # MLT of the centre of the polar cap, which is give in degrees
                 del_mlt = ocb_time.hr2rad(aacgm_mlt
                                           - ocb_time.deg2hr(self.phi_cent[i]))
-
-                # Calculate the radius of the OCB in degrees
-                r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
                     + np.sqrt(scale_r**2 - (self.r_cent[i]
@@ -829,9 +825,6 @@ class OCBoundary(object):
                     rad[rad < 0.0] = np.nan
                 else:
                     rad = np.nan if rad < 0.0 else float(rad)
-
-                # Calculate the latitude of the OCB in AACGM coordinates
-                self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
 
                 # Save the MLT at this time
                 self.aacgm_boundary_mlt[i] = aacgm_mlt
