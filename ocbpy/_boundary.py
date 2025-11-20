@@ -427,10 +427,10 @@ class OCBoundary(object):
         elif isinstance(self.rfunc, types.FunctionType):
             self.rfunc = np.full(shape=self.records, fill_value=self.rfunc)
         elif hasattr(self.rfunc, "shape"):
+            raise ValueError("Unknown input type for correction function")
+        else:
             if self.rfunc.shape != self.dtime.shape:
                 raise ValueError("Misshaped correction function array")
-        else:
-            raise ValueError("Unknown input type for correction function")
 
         # Set the boundary function keyword inputs
         if self.rfunc_kwargs is None:
