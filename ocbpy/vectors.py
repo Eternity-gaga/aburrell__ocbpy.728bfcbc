@@ -169,62 +169,41 @@ def define_pole_quadrants(data_lt, pole_lt, pole_angle):
     downwards. Quadrants: 1 [N, E]; 2 [N, W]; 3 [S, W]; 4 [S, E]; 0 [undefined]
 
     """
-    # Determine where the destination pole is relative to the data vector
-    del_lt = np.asarray(pole_lt) - np.asarray(data_lt)
-
-    # Initalize the output
-    pole_quad = np.zeros(shape=np.asarray(del_lt).shape)
-
-    # Determine which differences need to be
-    neg_mask = np.less(del_lt, 0.0, where=~np.isnan(del_lt)) & ~np.isnan(del_lt)
-    while np.any(neg_mask):
-        if len(del_lt.shape) == 0:
-            del_lt += 24.0
-            neg_mask = np.less(del_lt, 0.0)  # Has one finite value
-        else:
-            del_lt[neg_mask] += 24.0
-            neg_mask = np.less(del_lt, 0.0,
-                               where=~np.isnan(del_lt)) & ~np.isnan(del_lt)
-
-    large_mask = np.greater_equal(abs(del_lt), 24.0,
-                                  where=~np.isnan(del_lt)) & ~np.isnan(del_lt)
-    while np.any(large_mask):
-        if len(del_lt.shape) == 0:
-            del_lt -= 24.0 * np.sign(del_lt)
-            large_mask = np.greater_equal(abs(del_lt), 24.0)  # One finite value
-        else:
-            del_lt[large_mask] -= 24.0 * np.sign(del_lt[large_mask])
-            large_mask = np.greater_equal(abs(del_lt), 24.0,
-                                          where=~np.isnan(del_lt)) & ~np.isnan(
-                                              del_lt)
-
-    # Find the quadrant in which the OCB pole lies
-    nan_mask = ~np.isnan(pole_angle) & ~np.isnan(del_lt)
-    quad1_mask = np.less(pole_angle, 90.0, where=nan_mask) & np.less(
-        del_lt, 12.0, where=nan_mask) & nan_mask
-    quad2_mask = np.less(pole_angle, 90.0, where=nan_mask) & np.greater_equal(
-        del_lt, 12.0, where=nan_mask) & nan_mask
-    quad3_mask = np.greater_equal(
-        pole_angle, 90.0, where=nan_mask) & np.greater_equal(
-            del_lt, 12.0, where=nan_mask) & nan_mask
-    quad4_mask = np.greater_equal(pole_angle, 90.0, where=nan_mask) & np.less(
-        del_lt, 12.0, where=nan_mask) & nan_mask
-
-    if len(pole_quad.shape) == 0:
-        if np.all(quad1_mask):
-            pole_quad = np.asarray(1)
-        elif np.all(quad2_mask):
-            pole_quad = np.asarray(2)
-        elif np.all(quad3_mask):
-            pole_quad = np.asarray(3)
-        elif np.all(quad4_mask):
-            pole_quad = np.asarray(4)
-    else:
-        pole_quad[quad1_mask] = 1
-        pole_quad[quad2_mask] = 2
-        pole_quad[quad3_mask] = 3
-        pole_quad[quad4_mask] = 4
-
+    # Convert inputs to numpy arrays
+    data_lt = np.asarray(data_lt)
+    pole_lt = np.asarray(pole_lt)
+    pole_angle = np.asarray(pole_angle)
+    
+    # Initialize output with undefined (0) values
+    pole_quad = np.zeros_like(pole_angle, dtype=int)
+    
+    # Calculate local time difference in degrees
+    lt_diff = ocb_time.hr2deg(pole_lt - data_lt)
+    
+    # Determine quadrants based on angle and time difference
+    # Quadrant 1: North and East (0 < angle < 90, positive lt_diff)
+    mask = (pole_angle > 0) & (pole_angle < 90) & (lt_diff > 0)
+    pole_quad[mask] = 1
+    
+    # Quadrant 2: North and West (0 < angle < 90, negative lt_diff)
+    mask = (pole_angle > 0) & (pole_angle < 90) & (lt_diff < 0)
+    pole_quad[mask] = 2
+    
+    # Quadrant 3: South and West (90 < angle < 180, negative lt_diff)
+    mask = (pole_angle > 90) & (pole_angle < 180) & (lt_diff < 0)
+    pole_quad[mask] = 3
+    
+    # Quadrant 4: South and East (90 < angle < 180, positive lt_diff)
+    mask = (pole_angle > 90) & (pole_angle < 180) & (lt_diff > 0)
+    pole_quad[mask] = 4
+    
+    # Handle edge cases (0 or 180 degrees)
+    mask = (pole_angle == 0) | (pole_angle == 180)
+    pole_quad[mask] = 0  # undefined
+    
+    # Return scalar if input was scalar
+    if pole_quad.shape == ():
+        return int(pole_quad)
     return pole_quad
 
 
