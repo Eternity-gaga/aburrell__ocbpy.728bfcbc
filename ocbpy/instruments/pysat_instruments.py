@@ -172,7 +172,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                        and not isinstance(ocb, ocbpy.EABoundary)
                        and not isinstance(ocb, ocbpy.DualBoundary)):
         dstart = pysat_inst.index[0] - dt.timedelta(seconds=max_sdiff + 1)
-        dend = pysat_inst.index[-1] + dt.timedelta(seconds=max_sdiff + 1)
+        dend = pysat_inst.index[-1] + dt.timedelta(seconds=max_sdiff + 2)
 
         # If hemisphere isn't specified, set it here
         if hemisphere == 0:
