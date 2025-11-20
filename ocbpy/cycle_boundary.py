@@ -55,8 +55,6 @@ def retrieve_all_good_indices(ocb, min_merit=None, max_merit=None, **kwargs):
     while ocb.rec_ind < ocb.records:
         ocb.get_next_good_ocb_ind(min_merit=min_merit, max_merit=max_merit,
                                   **kwargs)
-        if ocb.rec_ind < ocb.records:
-            good_ind.append(int(ocb.rec_ind))
 
     # Reset the record index
     ocb.rec_ind = icurrent
