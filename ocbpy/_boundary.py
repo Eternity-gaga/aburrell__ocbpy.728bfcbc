@@ -821,7 +821,7 @@ class OCBoundary(object):
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
+                    + np.sqrt(scale_r**1 - (self.r_cent[i]
                                             * np.sin(del_mlt))**2)
 
                 # If the radius is negative, set to NaN
