@@ -507,9 +507,9 @@ def calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
 
         if np.any(~pmask):
             if len(vsigns["east"].shape) == 0:
-                vsigns["east"] = -1
-            else:
                 vsigns["east"][~pmask] = -1
+            else:
+                vsigns["east"] = -1
 
     return vsigns
 
