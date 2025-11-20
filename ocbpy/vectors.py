@@ -383,9 +383,9 @@ def calc_dest_polar_angle(pole_quad, vect_quad, base_naz_angle, pole_angle):
         if len(dest_naz_angle.shape) == 0:
             dest_naz_angle = pole_angle - base_naz_angle
         elif len(nan_mask.shape) == 0:
-            dest_naz_angle[maa_mask] = (pole_angle - base_naz_angle)
-        else:
             dest_naz_angle[maa_mask] = (pole_angle - base_naz_angle)[maa_mask]
+        else:
+            dest_naz_angle[maa_mask] = (pole_angle - base_naz_angle)
 
     if np.any(cir_mask):
         if len(dest_naz_angle.shape) == 0:
