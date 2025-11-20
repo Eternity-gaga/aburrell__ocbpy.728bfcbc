@@ -1215,14 +1215,6 @@ def archav(hav):
 
     # Cast the output as array-like
     hav = np.asarray(hav)
-
-    # Initialize the output to NaN, so that values of NaN or negative
-    # numbers will return NaN
-    alpha = np.full(shape=hav.shape, fill_value=np.nan)
-
-    # If the number is positive, calculate the angle
-    norm_mask = (np.greater_equal(hav, 1.0e-16, where=~np.isnan(hav))
-                 & ~np.isnan(hav))
     if np.any(norm_mask):
         if hav.shape == ():
             alpha = 2.0 * np.arcsin(np.sqrt(hav))
@@ -1235,7 +1227,7 @@ def archav(hav):
                   & ~np.isnan(hav))
     if np.any(small_mask):
         if hav.shape == ():
-            alpha = 0.0
+            pass
         else:
             alpha[small_mask] = 0.0
 
