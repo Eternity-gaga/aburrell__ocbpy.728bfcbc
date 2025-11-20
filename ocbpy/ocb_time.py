@@ -386,13 +386,18 @@ def glon2slt(glon, dtime):
         Solar local time in hours, ranging from 0 up to 24 hours
 
     """
-
-    # Calculate the longitude in degrees
-    slt = deg2hr(glon) + datetime2hr(dtime)
-
-    # Ensure the local time is between 0 and 24 h
+    # Convert longitude from degrees to hours
+    lon_hr = deg2hr(glon)
+    
+    # Get universal time in hours
+    uth = datetime2hr(dtime)
+    
+    # Calculate solar local time
+    slt = uth + lon_hr
+    
+    # Ensure SLT is within 0-24 hours
     slt = fix_range(slt, 0.0, 24.0)
-
+    
     return slt
 
 
@@ -434,19 +439,19 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Fix the values, allowing for deviations that are multiples of the
     # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (~np.isnan(fixed_vals)
+            & np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals)))
     while np.any(ibad):
         fixed_vals[ibad] -= val_range
-        ibad = (np.greater_equal(fixed_vals, max_val,
-                                 where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.greater_equal(fixed_vals, max_val,
+                                 where=~np.isnan(fixed_vals)))
 
     ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
             & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals)))
 
     return fixed_vals
