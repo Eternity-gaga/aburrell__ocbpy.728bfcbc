@@ -152,7 +152,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
     try:
         if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
+            pass
         else:
             if yyddd is not None:
                 ddate = yyddd_to_date(yyddd)
@@ -160,7 +160,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
                 # Ensure that the datetime format contains current date format
                 if datetime_fmt.find("%Y-%m-%d") < 0:
-                    ifmt = datetime_fmt.upper().find("YYDDD")
                     if ifmt >= 0:
                         old_fmt = datetime_fmt[ifmt:ifmt + 5]
                         datetime_fmt = datetime_fmt.replace(old_fmt,
@@ -177,8 +176,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                         datetime_fmt = datetime_fmt[:time_loc]
             else:
                 str_time = "{:s} {:s}".format(date, tod)
-
-            dtime = dt.datetime.strptime(str_time, datetime_fmt)
 
             if sod is not None:
                 # Add the seconds of day to dtime
@@ -255,13 +252,6 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
 
     lt = np.asarray(lt)
     lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
-
-    # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
-        min_deg = max_deg - 360.0
-        ocbpy.logger.warning(
-            "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
-                min_deg, max_deg))
 
     lon = fix_range(lon, min_deg, max_deg, 360)
 
@@ -386,13 +376,18 @@ def glon2slt(glon, dtime):
         Solar local time in hours, ranging from 0 up to 24 hours
 
     """
-
-    # Calculate the longitude in degrees
-    slt = deg2hr(glon) + datetime2hr(dtime)
-
-    # Ensure the local time is between 0 and 24 h
+    # Convert longitude from degrees to hours
+    lon_hr = deg2hr(glon)
+    
+    # Get universal time in hours
+    uth = datetime2hr(dtime)
+    
+    # Calculate solar local time
+    slt = uth + lon_hr
+    
+    # Ensure SLT is within 0-24 hours
     slt = fix_range(slt, 0.0, 24.0)
-
+    
     return slt
 
 
