@@ -1712,14 +1712,6 @@ class DualBoundary(object):
 
         """
 
-        # Get the desired EAB and OCB record indices
-        if rec_ind is None:
-            eab_rec_ind = None
-            ocb_rec_ind = None
-        else:
-            eab_rec_ind = self.eab_ind[rec_ind]
-            ocb_rec_ind = self.ocb_ind[rec_ind]
-
         # Calculate the boundary locations
         self.eab.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=eab_rec_ind,
                                         overwrite=overwrite, set_lon=set_lon)
