@@ -187,7 +187,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
                 if microsec > 0.0:
                     # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
+                    microsec = np.ceil(1.0e6 * microsec)
                     dtime += dt.timedelta(microseconds=int(microsec))
 
     except ValueError as verr:
