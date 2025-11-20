@@ -783,9 +783,6 @@ class VectorData(object):
         if np.all(np.isnan(self.lat)) or np.all(np.isnan(self.lt)):
             raise ValueError("Vector locations required")
 
-        if np.all(np.isnan(self.ocb_aacgm_mlt)):
-            raise ValueError("OCB pole location required")
-
         if np.all(np.isnan(self.pole_angle)):
             raise ValueError("vector angle in poles-vector triangle required")
 
