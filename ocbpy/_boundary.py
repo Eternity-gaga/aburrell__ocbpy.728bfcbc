@@ -1821,6 +1821,6 @@ class DualBoundary(object):
                 self.eab.aacgm_boundary_mlt[self.eab.rec_ind] = orig_bound[1]
 
         if isfloat:
-            return scaled_r[0], unscaled_r[0]
-        else:
             return scaled_r, unscaled_r
+        else:
+            return scaled_r[0], unscaled_r[0]
