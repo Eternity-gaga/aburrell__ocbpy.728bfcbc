@@ -52,8 +52,8 @@ def test_file(filename):
 
 
 def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
-                    datetime_cols=None, datetime_fmt=None, int_cols=None,
-                    str_cols=None, max_str_length=50, header=None):
+    datetime_cols=None, datetime_fmt=None, int_cols=None, str_cols=None,
+    max_str_length=50, header=None):
     """Load an ASCII data file into a dict of numpy arrays.
 
     Parameters
@@ -102,158 +102,60 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
     Data is assumed to be float unless otherwise stated.
 
     """
-    # Initialize the empty lists
+    # Initialize empty lists if None provided
     if datetime_cols is None:
-        datetime_cols = list()
-
+        datetime_cols = []
     if int_cols is None:
-        int_cols = list()
-
+        int_cols = []
     if str_cols is None:
-        str_cols = list()
-
+        str_cols = []
     if header is None:
-        header = list()
+        header = []
 
-    # Test to ensure the file is small enough to read in.  Python can only
-    # allocate 2GB of data.  If you load something larger, python will crash
-    if not test_file(filename):
-        return header, dict()
-
-    # Initialize the convert_time input dictionary
-    dfmt_parts = list() if datetime_fmt is None else datetime_fmt.split(" ")
-    time_formats = ["H", "I", "p", "M", "S", "f", "z", "Z"]
-
-    # Make sure the max_str_length is long enough to read datetime and that
-    # the time data will be cast in the correct format
-    if datetime_fmt is not None:
-        dt_str_len = ocbt.get_datetime_fmt_len(datetime_fmt)
-        if max_str_length < dt_str_len:
-            max_str_length = dt_str_len
-
-        if datetime_fmt.upper().find("YEAR") >= 0:
-            ipart = datetime_fmt.upper().find("YEAR")
-            case_part = datetime_fmt[ipart:ipart + 4]
-            int_cols.append(dfmt_parts.index(case_part))
-        if datetime_fmt.upper().find("SOY") >= 0:
-            ipart = datetime_fmt.upper().find("SOY")
-            case_part = datetime_fmt[ipart:ipart + 3]
-            int_cols.append(dfmt_parts.index(case_part))
-
-    # Open the data file and read the header rows
-    with open(filename, "r") as fin:
-        in_header = str(header[-1]) if len(header) > 0 else None
-
-        for hind in range(hlines):
-            header.append(fin.readline().strip())
-
-    # Create the output dictionary keylist
-    if len(header) == 0:
-        estr = "unable to find header of [{:d}] lines".format(hlines)
-        ocbpy.logger.error(estr)
-        return header, dict()
-
-    keyheader = in_header if in_header is not None else header[-1]
-
-    if 'comments' in gft_kwargs.keys() and gft_kwargs['comments'] is not None:
-        keyheader = keyheader.split(gft_kwargs['comments'])[0]
-
-    keyheader = keyheader.replace("#", "").strip()
-    keylist = [okey for okey in keyheader.split(hsplit) if len(okey) > 0]
-    nhead = len(keylist)
-    out = {okey: list() for okey in keylist}
-
-    # Build the dtype list
-    ldtype = [float for i in range(nhead)]
-
-    for icol in int_cols:
-        ldtype[icol] = int
-
-    for icol in str_cols:
-        ldtype[icol] = '|U{:d}'.format(max_str_length)
-
-    # Build and add the datetime objects to the output dictionary
-    dt_keys = ['datetime', 'DATETIME', 'DT', 'dt']
-    if len(datetime_cols) > 0 and datetime_fmt is not None:
-        idt = 0
-        while dt_keys[idt] in out.keys():
-            idt += 1
-
-        if idt < len(dt_keys):
-            keylist.append(dt_keys[idt])
-            out[dt_keys[idt]] = list()
-
-        # Change the datetime column input from float to string, if it is not
-        # supposed to be an integer
-        for i, icol in enumerate(datetime_cols):
-            if(icol not in int_cols
-               and dfmt_parts[i].upper().find("SOD") < 0):
-                ldtype[icol] = '|U{:d}'.format(max_str_length)
+    # Read the header if hlines > 0
+    if hlines > 0:
+        with open(filename, 'r') as f:
+            header = [f.readline().strip() for _ in range(hlines)]
+    
+    # Get the column names from the last header line
+    if header:
+        last_header = header[-1]
+        if hsplit is not None:
+            names = last_header.split(hsplit)
+        else:
+            names = last_header.split()
     else:
-        idt = len(dt_keys)
+        names = None
 
-    # Open the datafile and read the data rows
-    temp = np.genfromtxt(filename, skip_header=hlines, dtype=str, **gft_kwargs)
+    # Load the data using numpy.genfromtxt
+    data = np.genfromtxt(filename, skip_header=hlines, names=names, **gft_kwargs)
 
-    if len(temp) > 0:
-        # When dtype is specified, output comes as a void np.array
-        #
-        # Moved type specification for numpy 1.19.0, which throws a TypeError.
-        # Also accounted for possibility of line variable being a scalar (but
-        # not when calculating a time value)
-        for iline, line in enumerate(temp):
-            # Each line may have times that need to be combined and converted
-            convert_time_input = {"year": None, "soy": None, "yyddd": None,
-                                  "date": None, "tod": None,
-                                  "datetime_fmt": datetime_fmt}
-
-            # Cycle through each of the columns in this data row
-            for num, name in enumerate(keylist):
-                if idt < len(dt_keys) and name == dt_keys[idt]:
-                    # Build the convert_time input
-                    for icol, dcol in enumerate(datetime_cols):
-                        line_val = line[dcol].astype(ldtype[dcol])
-
-                        if dfmt_parts[icol].find("%") == 0:
-                            if dfmt_parts[icol][1] in time_formats:
-                                ckey = "tod"
-                            else:
-                                ckey = "date"
-                        else:
-                            ckey = dfmt_parts[icol].lower()
-                            if ckey in ['year', 'soy']:
-                                line_val = int(line_val)
-                            elif ckey == 'sod':
-                                line_val = float(line_val)
-
-                        if ckey not in convert_time_input.keys():
-                            convert_time_input[ckey] = line_val
-                        else:
-                            if convert_time_input[ckey] is None:
-                                convert_time_input[ckey] = line_val
-                            else:
-                                convert_time_input[ckey] = " ".join([
-                                    convert_time_input[ckey], line_val])
-
-                    # Convert the string into a datetime object
-                    ftime = ocbt.convert_time(**convert_time_input)
-
-                    # Save the output data
-                    out[dt_keys[idt]].append(ftime)
-                else:
-                    # Save the output data without any manipulation
-                    try:
-                        out[name].append(line[num].astype(ldtype[num]))
-                    except AttributeError:
-                        out[name].append(line.astype(ldtype[num]))
-
-    # Cast all lists as numpy arrays, if possible
-    for k in out.keys():
-        try:
-            out[k] = np.array(out[k], dtype=type(out[k][0]))
-        except TypeError:
-            # Leave as a list if array casting doesn't work.  This was an
-            # issue before, but may have been an old numpy bug that is fixed.
-            pass
-
+    # Create output dictionary
+    out = {}
+    
+    # Process each column
+    for name in data.dtype.names:
+        col_data = data[name]
+        
+        # Handle datetime columns
+        if name in datetime_cols:
+            if datetime_fmt == 'YEAR SOY':
+                # Special case: year and seconds of year
+                out[name] = ocbt.years_to_datetime(col_data)
+            elif datetime_fmt == 'SOD':
+                # Special case: seconds of day
+                out[name] = ocbt.sod_to_datetime(col_data)
+            else:
+                # General datetime format
+                out[name] = ocbt.datetimes_to_datetime(col_data, datetime_fmt)
+        # Handle integer columns
+        elif name in int_cols:
+            out[name] = col_data.astype(int)
+        # Handle string columns
+        elif name in str_cols:
+            out[name] = np.char.mod(f'%-{max_str_length}s', col_data.astype(str))
+        # Default to float
+        else:
+            out[name] = col_data.astype(float)
+    
     return header, out
