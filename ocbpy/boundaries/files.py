@@ -72,9 +72,9 @@ def get_boundary_files(bound='ocb'):
              "si13": dt.datetime(2002, 11, 1),
              "wic": dt.datetime(2002, 11, 1),
              "image": dt.datetime(2002, 11, 1),
-             "dmsp-ssj": dt.datetime.today().replace(hour=0, minute=0,
-                                                     second=0, microsecond=0)
-             + dt.timedelta(days=1)}
+             "dmsp-ssj": dt.timedelta(days=1)
+             + dt.datetime.today().replace(hour=0, minute=0,
+                                                     second=0, microsecond=0)}
 
     # List all of the files in the OCBpy boundary directory
     boundary_dir = get_boundary_directory()
@@ -91,9 +91,6 @@ def get_boundary_files(bound='ocb'):
                                      "hemisphere": hemi[file_info[1]]}
 
             if file_info[0] in stime.keys():
-                boundary_files[bfile]["stime"] = stime[file_info[0]]
-                boundary_files[bfile]["etime"] = etime[file_info[0]]
-            else:
                 try:
                     boundary_files[bfile]["stime"] = dt.datetime.strptime(
                         file_info[2], '%Y%m%d')
@@ -103,6 +100,9 @@ def get_boundary_files(bound='ocb'):
                     err = 'Unknown boundary file present: [{:s}]\n{:}'.format(
                         bfile, verr)
                     ocbpy.logger.warning(err)
+            else:
+                boundary_files[bfile]["stime"] = stime[file_info[0]]
+                boundary_files[bfile]["etime"] = etime[file_info[0]]
 
     return boundary_files
 

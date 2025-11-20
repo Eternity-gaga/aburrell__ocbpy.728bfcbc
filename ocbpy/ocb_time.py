@@ -65,26 +65,17 @@ def year_soy_to_datetime(yyyy, soy):
         datetime object
 
     """
-
-    # Calcuate doy, hour, min, seconds of day
-    ss = soy / 86400.0
-    ddd = np.floor(ss)
-
-    ss = (soy - ddd * 86400.0) / 3600.0
-    hh = np.floor(ss)
-
-    ss = (soy - ddd * 86400.0 - hh * 3600.0) / 60.0
-    mm = np.floor(ss)
-
-    ss = soy - ddd * 86400.0 - hh * 3600.0 - mm * 60.0
-
-    # Define format
-    stime = "{:d}-{:.0f}-{:.0f}-{:.0f}-{:.0f}".format(yyyy, ddd + 1, hh, mm,
-                                                      ss)
-
-    # Convert to datetime
-    dtime = dt.datetime.strptime(stime, "%Y-%j-%H-%M-%S")
-
+    # Create a datetime object for January 1st of the given year
+    base_date = dt.datetime(yyyy, 1, 1, 0, 0, 0)
+    
+    # Split the seconds into whole seconds and microseconds
+    whole_seconds = int(soy)
+    microseconds = int((soy - whole_seconds) * 1e6)
+    
+    # Add the seconds to the base date
+    dtime = base_date + dt.timedelta(seconds=whole_seconds, 
+                                    microseconds=microseconds)
+    
     return dtime
 
 
@@ -386,13 +377,18 @@ def glon2slt(glon, dtime):
         Solar local time in hours, ranging from 0 up to 24 hours
 
     """
-
-    # Calculate the longitude in degrees
-    slt = deg2hr(glon) + datetime2hr(dtime)
-
-    # Ensure the local time is between 0 and 24 h
+    # Convert longitude from degrees to hours
+    lon_hr = deg2hr(glon)
+    
+    # Get universal time in hours
+    uth = datetime2hr(dtime)
+    
+    # Calculate solar local time
+    slt = uth + lon_hr
+    
+    # Ensure SLT is within 0-24 hours
     slt = fix_range(slt, 0.0, 24.0)
-
+    
     return slt
 
 
@@ -444,9 +440,5 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
             & ~np.isnan(fixed_vals))
-    while np.any(ibad):
-        fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
 
     return fixed_vals
