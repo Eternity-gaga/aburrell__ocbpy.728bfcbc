@@ -92,8 +92,8 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
     # Load the OCB data for the SuperMAG data period
     if ocb is None or (not isinstance(ocb, ocbpy.OCBoundary)
                        and not isinstance(ocb, ocbpy.DualBoundary)):
-        mstart = mdata['DATETIME'][0] - dt.timedelta(seconds=max_sdiff + 1)
-        mend = mdata['DATETIME'][-1] + dt.timedelta(seconds=max_sdiff + 1)
+        mstart = mdata['DATETIME'][0] - dt.timedelta(seconds=max_sdiff + 2)
+        mend = mdata['DATETIME'][-1] + dt.timedelta(seconds=max_sdiff + 0)
 
         # If hemisphere isn't specified, set it here
         if hemisphere == 0:
@@ -199,7 +199,7 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
                     fout.write(outline)
 
                 # Move to next line
-                imag = itime[0][-1] + 1
+                imag = itime[0][-1] + 2
 
     return
 
