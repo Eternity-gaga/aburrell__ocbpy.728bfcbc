@@ -1753,65 +1753,71 @@ class DualBoundary(object):
             Unscaled radius for the region (OCB, EAB, Sub-auroral) in degrees
 
         """
-
-        # Ensure all data is array-like
+        # Convert inputs to numpy arrays
         bound_lat = np.asarray(bound_lat)
         bound_mlt = np.asarray(bound_mlt)
         aacgm_mlt = np.asarray(aacgm_mlt)
         r_corr = np.asarray(r_corr)
-
-        isfloat = False
-        if bound_lat.shape == ():
-            bound_lat = np.array([bound_lat])
-            bound_mlt = np.array([bound_mlt])
-            aacgm_mlt = np.array([aacgm_mlt])
-            r_corr = np.array([r_corr])
-            isfloat = True
-
-        # Initialize the output, start by assuming the data is inside the OCB
-        out_shape = max([bound_lat.shape, bound_mlt.shape, r_corr.shape])
-        scaled_r = np.full(shape=out_shape,
-                           fill_value=90.0 - abs(self.ocb.boundary_lat))
-
+    
+        # Initialize output arrays
+        scaled_r = np.full_like(bound_lat, np.nan)
+        unscaled_r = np.full_like(bound_lat, np.nan)
+    
+        # Check if we have valid boundary data
         if self.rec_ind < 0 or self.rec_ind >= self.records:
-            unscaled_r = np.full(shape=out_shape, fill_value=np.nan)
             return scaled_r, unscaled_r
-
-        if out_shape == r_corr.shape:
-            unscaled_r = self.ocb.r[self.ocb_ind[self.rec_ind]] + r_corr
-        else:
-            unscaled_r = np.full(shape=out_shape, fill_value=self.ocb.r[
-                self.ocb_ind[self.rec_ind]] + r_corr)
-
-        # Identify points in the other regions
-        imid = np.where((abs(bound_lat) < abs(self.ocb.boundary_lat))
-                        & (abs(bound_lat) >= abs(self.eab.boundary_lat)))[0]
-        iout = np.where(abs(bound_lat) < abs(self.eab.boundary_lat))[0]
-
-        # Get the boundary locations in AACGM coordinates
+    
+        # Get boundary locations in AACGM coordinates
         if not overwrite:
             orig_bound = self._get_current_aacgm_boundary()
             num_none = sum([obound is None for obound in orig_bound])
-
             if len(orig_bound) == num_none:
                 overwrite = True
-
+    
         self.get_aacgm_boundary_lats(aacgm_mlt, rec_ind=self.rec_ind,
-                                     overwrite=True, set_lon=False)
+                                    overwrite=True, set_lon=False)
         ocb_aacgm_boundary = self.ocb.aacgm_boundary_lat[self.ocb.rec_ind]
         eab_aacgm_boundary = self.eab.aacgm_boundary_lat[self.eab.rec_ind]
-
-        # Calculate the radii in the auroral region
+    
+        # Calculate the OCB radius (unscaled)
+        phi_cent_rad = np.radians(self.ocb.phi_cent[self.ocb.rec_ind])
+        xc = self.ocb.r_cent[self.ocb.rec_ind] * np.cos(phi_cent_rad)
+        yc = self.ocb.r_cent[self.ocb.rec_ind] * np.sin(phi_cent_rad)
+    
+        # Calculate point locations relative to AACGM pole
+        scalep = 90.0 - self.hemisphere * bound_lat
+        xp = scalep * np.cos(ocb_time.hr2rad(bound_mlt))
+        yp = scalep * np.sin(ocb_time.hr2rad(bound_mlt))
+    
+        # Calculate distance between OCB pole and point location
+        r_ocb = self.ocb.r[self.ocb.rec_ind] + r_corr
+        scalen = (90.0 - abs(self.ocb.boundary_lat)) / r_ocb
+        xn = (xp - xc) * scalen
+        yn = (yp - yc) * scalen
+    
+        unscaled_r = np.sqrt(xn**2 + yn**2)
+    
+        # Calculate scaled radius based on region
+        iocb = np.where(abs(bound_lat) >= abs(self.ocb.boundary_lat))[0]
+        imid = np.where((abs(bound_lat) < abs(self.ocb.boundary_lat)) & 
+                       (abs(bound_lat) >= abs(self.eab.boundary_lat)))[0]
+        iout = np.where(abs(bound_lat) < abs(self.eab.boundary_lat))[0]
+    
+        # OCB region
+        if len(iocb) > 0:
+            scaled_r[iocb] = unscaled_r[iocb]
+    
+        # Mid-latitude region
         if len(imid) > 0:
-            scaled_r[imid] = abs(self.ocb.boundary_lat - self.eab.boundary_lat)
-            unscaled_r[imid] = abs(ocb_aacgm_boundary[imid]
-                                   - eab_aacgm_boundary[imid])
-
+            scaled_r[imid] = (self.ocb.boundary_lat - bound_lat[imid]) / \
+                            (self.ocb.boundary_lat - self.eab.boundary_lat)
+    
+        # Sub-auroral region
         if len(iout) > 0:
-            scaled_r[iout] = abs(self.eab.boundary_lat)
-            unscaled_r[iout] = abs(eab_aacgm_boundary[iout])
-
-        # If desired, replace the boundaries
+            scaled_r[iout] = (self.eab.boundary_lat - bound_lat[iout]) / \
+                            self.eab.boundary_lat
+    
+        # Restore original boundaries if not overwriting
         if not overwrite:
             if orig_bound[2] is not None:
                 self.ocb.aacgm_boundary_lat[self.ocb.rec_ind] = orig_bound[2]
@@ -1819,8 +1825,5 @@ class DualBoundary(object):
             if orig_bound[0] is not None:
                 self.eab.aacgm_boundary_lat[self.eab.rec_ind] = orig_bound[0]
                 self.eab.aacgm_boundary_mlt[self.eab.rec_ind] = orig_bound[1]
-
-        if isfloat:
-            return scaled_r[0], unscaled_r[0]
-        else:
-            return scaled_r, unscaled_r
+    
+        return scaled_r, unscaled_r
