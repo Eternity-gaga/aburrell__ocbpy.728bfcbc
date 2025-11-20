@@ -195,33 +195,31 @@ def evaluate_dmsp_boundary_file(fname, stime, etime, sat_nums):
         True if the satellite has the desired ID and time, False otherwise
 
     """
-    # Initialize the output
-    good_file = False
-
-    # Ensure the time bounds will result in the desired range with an evaluation
-    if stime is None:
-        stime = dt.datetime(1900, 1, 1)  # A time before DMSP launched
-
-    if etime is None:
-        etime = dt.datetime.utcnow()  # A time beyond data uploads
-
-    # Get the file satelite ID
-    sat_id = int(fname.split('dmsp-f')[-1].split('_ssj')[0])
-
-    if sat_id in sat_nums:
-        # Test the file time
-        if stime is None and etime is None:
-            good_file = True
-        else:
-            # Get the file time
-            ftime = dt.datetime.strptime(fname.split('_')[3], '%Y%m%d')
-
-            if (stime is None and ftime < etime) or (
-                    etime is None and ftime >= stime) or (
-                        ftime >= stime and ftime < etime):
-                good_file = True
-
-    return good_file
+    # Extract satellite number from filename
+    try:
+        # Split filename and get satellite number part
+        parts = os.path.basename(fname).split('_')
+        sat_num = int(parts[0].split('-f')[-1])
+        
+        # Check if satellite number is in desired list
+        if sat_num not in sat_nums:
+            return False
+            
+        # Extract date from filename
+        date_str = parts[3]
+        file_date = dt.datetime.strptime(date_str, '%Y%m%d')
+        
+        # Check time range if constraints are provided
+        if stime is not None and file_date < stime.date():
+            return False
+        if etime is not None and file_date > etime.date():
+            return False
+            
+        return True
+        
+    except (IndexError, ValueError):
+        # If filename doesn't match expected format or parsing fails
+        return False
 
 
 def format_ssj_boundary_files(csv_files, ref_alt=830.0,
