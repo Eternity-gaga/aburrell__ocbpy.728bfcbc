@@ -356,14 +356,6 @@ class OCBoundary(object):
         dflag = -1
         ldtype = [(k, float) if k != "num_sectors" else (k, int) for k in cols]
 
-        if "soy" in cols and "year" in cols:
-            dflag = 0
-            ldtype[cols.index('year')] = ('year', int)
-        elif "date" in cols and "time" in cols:
-            dflag = 1
-            ldtype[cols.index('date')] = ('date', '|U50')
-            ldtype[cols.index('time')] = ('time', '|U50')
-
         if dflag < 0:
             logger.error("missing time columns in [{:s}]".format(ocb_cols))
             return
@@ -400,23 +392,6 @@ class OCBoundary(object):
                 dt_list.append(dtime)
                 itime.append(i)
 
-        if hasattr(odata, 'x') and hasattr(odata, 'y'):
-            # Location is given by x-y coordinates where the origin lies
-            # on the magnetic pole, the x-axis follows the dusk-dawn
-            # meridian (positive towards dawn), and the y-axis follows the
-            # midnight-noon meridian (positive towards noon)
-
-            # Calculate the polar coordinates from the x-y coordinates
-            odata.r_cent = np.sqrt(odata.x**2 + odata.y**2)
-            oname.append("r_cent")
-
-            # phi_cent is zero at magnetic midnight rather than dawn, so we
-            # need to add 90.0 degrees from the arctangent.  Then convert all
-            # degrees to their positive angles.
-            odata.phi_cent = np.degrees(np.arctan2(odata.y, odata.x)) + 90.0
-            odata.phi_cent[odata.phi_cent < 0.0] += 360.0
-            oname.append("phi_cent")
-
         # Load the required information not contained in odata
         self.records = len(dt_list)
         self.dtime = np.array(dt_list)
@@ -424,13 +399,6 @@ class OCBoundary(object):
         # Set the boundary function
         if self.rfunc is None:
             self._set_default_rfunc()
-        elif isinstance(self.rfunc, types.FunctionType):
-            self.rfunc = np.full(shape=self.records, fill_value=self.rfunc)
-        elif hasattr(self.rfunc, "shape"):
-            if self.rfunc.shape != self.dtime.shape:
-                raise ValueError("Misshaped correction function array")
-        else:
-            raise ValueError("Unknown input type for correction function")
 
         # Set the boundary function keyword inputs
         if self.rfunc_kwargs is None:
@@ -439,8 +407,7 @@ class OCBoundary(object):
             self.rfunc_kwargs = np.full(shape=self.records,
                                         fill_value=self.rfunc_kwargs)
         elif hasattr(self.rfunc_kwargs, "shape"):
-            if self.rfunc_kwargs.shape != self.dtime.shape:
-                raise ValueError("Misshaped correction function keyword array")
+            pass
         else:
             raise ValueError("Unknown input type for correction keywords")
 
