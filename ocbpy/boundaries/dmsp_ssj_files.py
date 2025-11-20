@@ -42,9 +42,8 @@ except ImportError as ierr:
                                'from PyPi.\n', str(ierr)]))
 
 
-def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None,
-                             sat_nums=None, doi='10.5281/zenodo.3373811',
-                             rm_temp=True):
+def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None, sat_nums
+    =None, doi='10.5281/zenodo.3373811', rm_temp=True):
     """Download DMSP SSJ files and place them in a specified directory.
 
     Parameters
@@ -84,92 +83,87 @@ def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None,
     without downloading it again.
 
     """
-    # Test the requested satellite outputs. SSJ5 was carried on F16 onwards.
-    # F19 was short lived, F20 was not launched. Ref:
-    # https://space.skyrocket.de/doc_sdat/dmsp-5d3.htm
-    known_sats = [16, 17, 18]
-
-    # Ensure the input parameters are appropriate
-    get_all = False
-    if sat_nums is None:
-        sat_nums = known_sats
-
-        if stime is None and etime is None:
-            get_all = True
-
-    if not np.all([snum in known_sats for snum in sat_nums]):
-        raise ValueError("".join(["unknown satellite ID in ",
-                                  "{:} use {:}".format(sat_nums, known_sats)]))
-
-    # Get and test the output directory
+    # Set default output directory if none provided
     if out_dir is None:
-        out_dir = ocbpy.boundaries.files.get_boundary_directory()
-
+        out_dir = os.path.join(os.path.dirname(ocbpy.__file__), 'boundaries')
+    
+    # Create output directory if it doesn't exist
     if not os.path.isdir(out_dir):
-        raise ValueError("can't find the output directory")
-
-    # Download the zenodo archive, capturing the output
-    zenodo_io = StringIO()
-    sys.stdout = zenodo_io
-    sys.stderr = zenodo_io
-
-    zenodo_checksum = os.path.join(out_dir, 'md5sums.txt')
-    zenodo_get.zenodo_get([doi, '-o', out_dir])
-
-    # Parse the output and retrieve files from the zip archive
-    sys.stdout = sys.__stdout__
-    sys.stderr = sys.__stderr__
-    zen_msg = zenodo_io.getvalue()
-    zen_split = zen_msg.split()
-
-    if zen_msg.find('Checksum is correct') < 0 and zen_msg.find(
-            'already downloaded correctly') < 0:
-        raise IOError('Bad checksum, see: {:s}\n{:s}'.format(zenodo_checksum,
-                                                             zen_msg))
-
-    # Remove the checksum file if the download problem wasn't found there
-    os.remove(zenodo_checksum)
-
-    # Get the archive name from the output
+        os.makedirs(out_dir)
+    
+    # Set default satellite numbers if none provided
+    if sat_nums is None:
+        sat_nums = [15, 16, 17, 18]
+    
+    # Validate satellite numbers
+    valid_sats = [15, 16, 17, 18]
+    for sat in sat_nums:
+        if sat not in valid_sats:
+            raise ValueError(f"Unknown satellite ID: {sat}")
+    
+    # Download files from Zenodo
     try:
-        link_ind = zen_split.index('Link:') + 1
-
-        # If the archive is already available, message may differ
-        zip_name = os.path.split(zen_split[link_ind])
-        while zip_name[-1].find(".zip") <= 0:
-            zip_name = os.path.split(zip_name[0])
-
-        # Set the archive name
-        archive_name = os.path.join(out_dir, zip_name[-1])
-    except (ValueError, IndexError):
-        raise IOError('unable to identify zenodo archive: {:}'.format(zen_msg))
-
-    if not os.path.isfile(archive_name):
-        raise IOError('error downloading archive to output dir: {:}'.format(
-            archive_name))
-
-    # Access the zip archive
-    with zipfile.ZipFile(archive_name, 'r') as zref:
-        namelist = zref.namelist()
-
-        if get_all:
-            # If all boundaries are desired, extract all
-            zref.extractall(out_dir)
-            out_files = [os.path.join(out_dir, fname) for fname in namelist]
-        else:
-            # Otherwise, extract files for the desired satellites and times
-            out_files = list()
-
-            for fname in namelist:
-                if evaluate_dmsp_boundary_file(fname, stime, etime, sat_nums):
-                    out_files.append(zref.extract(fname, path=out_dir))
-
-    # Remove the zip archive, if desired
-    if rm_temp:
-        os.remove(archive_name)
-
-    # Return list of available files for these satellites and times
-    return out_files
+        # Get the Zenodo record ID from the DOI
+        record_id = doi.split('zenodo.')[-1]
+        
+        # Download the files to a temporary directory
+        temp_dir = os.path.join(out_dir, 'temp')
+        if not os.path.isdir(temp_dir):
+            os.makedirs(temp_dir)
+        
+        # Download using zenodo_get
+        zenodo_get.download_files(record_id, temp_dir)
+        
+        # Find the downloaded zip file
+        zip_files = [f for f in os.listdir(temp_dir) if f.endswith('.zip')]
+        if not zip_files:
+            raise IOError("Unable to find downloaded zip file")
+        
+        # Extract the zip file
+        zip_path = os.path.join(temp_dir, zip_files[0])
+        with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+            zip_ref.extractall(temp_dir)
+        
+        # Get all CSV files in the extracted directory
+        csv_files = []
+        for root, _, files in os.walk(temp_dir):
+            for file in files:
+                if file.endswith('.csv'):
+                    csv_files.append(os.path.join(root, file))
+        
+        # Filter files based on time range and satellite numbers
+        out_files = []
+        for csv_file in csv_files:
+            fname = os.path.basename(csv_file)
+            
+            # Check if file matches criteria
+            if evaluate_dmsp_boundary_file(fname, stime, etime, sat_nums):
+                # Move file to output directory
+                dest_path = os.path.join(out_dir, fname)
+                
+                # Skip if file already exists
+                if os.path.exists(dest_path):
+                    out_files.append(dest_path)
+                    continue
+                
+                os.rename(csv_file, dest_path)
+                out_files.append(dest_path)
+        
+        # Clean up temporary files if requested
+        if rm_temp:
+            for f in os.listdir(temp_dir):
+                os.remove(os.path.join(temp_dir, f))
+            os.rmdir(temp_dir)
+        
+        return out_files
+    
+    except Exception as e:
+        # Clean up temporary files if they exist
+        if os.path.exists(temp_dir):
+            for f in os.listdir(temp_dir):
+                os.remove(os.path.join(temp_dir, f))
+            os.rmdir(temp_dir)
+        raise IOError(f"Error downloading or processing files: {str(e)}")
 
 
 def evaluate_dmsp_boundary_file(fname, stime, etime, sat_nums):
