@@ -103,18 +103,16 @@ def yyddd_to_date(yyddd):
         Datetime object containing date information
 
     """
-    if not isinstance(yyddd, str):
-        raise ValueError("YYDDD must be a string")
-
-    # Remove any decimal data
-    yyddd = yyddd.split(".")[0]
-
-    # Select the year
-    year = int(yyddd[:-3]) + 1900
-
-    # Format the datetime string
-    dtime = dt.datetime.strptime("{:d} {:s}".format(year, yyddd[-3:]), "%Y %j")
-
+    # Extract years since 1900 (first 2 digits) and convert to integer
+    yy = int(yyddd[:2])
+    full_year = 1900 + yy
+    
+    # Extract day of year (last 3 digits) and convert to integer
+    ddd = int(yyddd[2:])
+    
+    # Create datetime object from year and day of year
+    dtime = dt.datetime.strptime(f"{full_year}-{ddd}", "%Y-%j")
+    
     return dtime
 
 
@@ -152,8 +150,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
     try:
         if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
-        else:
             if yyddd is not None:
                 ddate = yyddd_to_date(yyddd)
                 date = ddate.strftime("%Y-%m-%d")
@@ -189,15 +185,17 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                     # Add the microseconds to dtime
                     microsec = np.ceil(microsec * 1.0e6)
                     dtime += dt.timedelta(microseconds=int(microsec))
+        else:
+            dtime = year_soy_to_datetime(year, soy)
 
     except ValueError as verr:
         if(len(verr.args) > 0
            and verr.args[0].startswith('unconverted data remains: ')):
+            raise ValueError(verr)
+        else:
             vsplit = verr.args[0].split(" ")
             dtime = dt.datetime.strptime(str_time[:-(len(vsplit[-1]))],
                                          datetime_fmt)
-        else:
-            raise ValueError(verr)
 
     return dtime
 
@@ -333,10 +331,18 @@ def datetime2hr(dtime):
         Hours of day, includes fractional hours
 
     """
-
-    uth = dtime.hour + dtime.minute / 60.0 \
-        + (dtime.second + dtime.microsecond * 1.0e-6) / 3600.0
-
+    # Get time components from datetime object
+    hours = dtime.hour
+    minutes = dtime.minute
+    seconds = dtime.second
+    microseconds = dtime.microsecond
+    
+    # Convert all components to hours and sum them
+    uth = (hours + 
+           minutes / 60.0 + 
+           seconds / 3600.0 + 
+           microseconds / 3.6e9)
+    
     return uth
 
 
