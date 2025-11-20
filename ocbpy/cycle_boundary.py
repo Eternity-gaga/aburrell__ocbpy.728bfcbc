@@ -158,13 +158,6 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
 
         # Cycle past data occuring before the specified OC boundary point
         first_ocb = ocb.dtime[ocb.rec_ind] - dt.timedelta(seconds=max_tol)
-        while dat_dtime[idat] < first_ocb:
-            idat += 1
-
-            if idat >= dat_records:
-                logger.error("".join(["no input data close enough to the ",
-                                      "first record"]))
-                return None
 
     # If the times match, return
     if ocb.dtime[ocb.rec_ind] == dat_dtime[idat]:
@@ -194,14 +187,6 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
             if ocb.rec_ind < ocb.records:
                 sdiff = (ocb.dtime[ocb.rec_ind]
                          - dat_dtime[idat]).total_seconds()
-
-                while abs(sdiff) < abs(last_sdiff):
-                    last_sdiff = sdiff
-                    last_iocb = ocb.rec_ind
-                    cycle_method(**cycle_kwargs)
-                    if ocb.rec_ind < ocb.records:
-                        sdiff = (ocb.dtime[ocb.rec_ind]
-                                 - dat_dtime[idat]).total_seconds()
 
             sdiff = last_sdiff
 
