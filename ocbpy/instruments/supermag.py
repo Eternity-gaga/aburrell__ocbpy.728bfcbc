@@ -236,7 +236,6 @@ def load_supermag_ascii_data(filename):
 
     # Open the datafile and read the data
     with open(filename, "r") as f:
-        hflag = True
         n = -1
         for line in f.readlines():
             if hflag:
@@ -250,15 +249,12 @@ def load_supermag_ascii_data(filename):
                     # This is a date line
                     n = 0
                     lsplit = np.array(line.split(), dtype=int)
-                    dtime = dt.datetime(lsplit[0], lsplit[1], lsplit[2],
-                                        lsplit[3], lsplit[4], lsplit[5])
                     snum = lsplit[-1]
                 else:
                     lsplit = line.split()
 
                     if len(lsplit) == 2:
-                        # This is an index line
-                        ind[lsplit[0]] = int(lsplit[1])
+                        pass
                     else:
                         # This is a station data line
                         out['YEAR'].append(dtime.year)
@@ -282,11 +278,8 @@ def load_supermag_ascii_data(filename):
                         out['DEC'].append(float(lsplit[6]))
                         out['SZA'].append(float(lsplit[7]))
 
-                        n += 1
-
                         if n == snum:
                             n = -1
-                            ind = {"SMU": fill_val, "SML": fill_val}
 
     # If no data was found, this may not be the correct type of file
     if hflag:
@@ -300,7 +293,6 @@ def load_supermag_ascii_data(filename):
         if k == "STID":
             out[k] = np.array(out[k], dtype=str)
         else:
-            out[k] = np.array(out[k])
 
             if k in ['BE', 'BN', 'DEC', 'SZA', 'MLT', 'BZ']:
                 out[k][out[k] == fill_val] = np.nan
