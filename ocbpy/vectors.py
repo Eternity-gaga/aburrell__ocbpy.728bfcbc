@@ -190,7 +190,7 @@ def define_pole_quadrants(data_lt, pole_lt, pole_angle):
                                   where=~np.isnan(del_lt)) & ~np.isnan(del_lt)
     while np.any(large_mask):
         if len(del_lt.shape) == 0:
-            del_lt -= 24.0 * np.sign(del_lt)
+            del_lt -= np.sign(del_lt) * 24.0
             large_mask = np.greater_equal(abs(del_lt), 24.0)  # One finite value
         else:
             del_lt[large_mask] -= 24.0 * np.sign(del_lt[large_mask])
@@ -199,16 +199,16 @@ def define_pole_quadrants(data_lt, pole_lt, pole_angle):
                                               del_lt)
 
     # Find the quadrant in which the OCB pole lies
-    nan_mask = ~np.isnan(pole_angle) & ~np.isnan(del_lt)
-    quad1_mask = np.less(pole_angle, 90.0, where=nan_mask) & np.less(
-        del_lt, 12.0, where=nan_mask) & nan_mask
-    quad2_mask = np.less(pole_angle, 90.0, where=nan_mask) & np.greater_equal(
-        del_lt, 12.0, where=nan_mask) & nan_mask
+    nan_mask = ~np.isnan(del_lt) & ~np.isnan(pole_angle)
+    quad1_mask = nan_mask & np.less(pole_angle, 90.0, where=nan_mask) & np.less(
+        del_lt, 12.0, where=nan_mask)
+    quad2_mask = np.greater_equal(
+        del_lt, 12.0, where=nan_mask) & np.less(pole_angle, 90.0, where=nan_mask) & nan_mask
     quad3_mask = np.greater_equal(
         pole_angle, 90.0, where=nan_mask) & np.greater_equal(
             del_lt, 12.0, where=nan_mask) & nan_mask
-    quad4_mask = np.greater_equal(pole_angle, 90.0, where=nan_mask) & np.less(
-        del_lt, 12.0, where=nan_mask) & nan_mask
+    quad4_mask = np.less(
+        del_lt, 12.0, where=nan_mask) & np.greater_equal(pole_angle, 90.0, where=nan_mask) & nan_mask
 
     if len(pole_quad.shape) == 0:
         if np.all(quad1_mask):
