@@ -65,26 +65,17 @@ def year_soy_to_datetime(yyyy, soy):
         datetime object
 
     """
-
-    # Calcuate doy, hour, min, seconds of day
-    ss = soy / 86400.0
-    ddd = np.floor(ss)
-
-    ss = (soy - ddd * 86400.0) / 3600.0
-    hh = np.floor(ss)
-
-    ss = (soy - ddd * 86400.0 - hh * 3600.0) / 60.0
-    mm = np.floor(ss)
-
-    ss = soy - ddd * 86400.0 - hh * 3600.0 - mm * 60.0
-
-    # Define format
-    stime = "{:d}-{:.0f}-{:.0f}-{:.0f}-{:.0f}".format(yyyy, ddd + 1, hh, mm,
-                                                      ss)
-
-    # Convert to datetime
-    dtime = dt.datetime.strptime(stime, "%Y-%j-%H-%M-%S")
-
+    # Create a datetime object for January 1st of the given year
+    base_date = dt.datetime(yyyy, 1, 1, 0, 0, 0)
+    
+    # Split the seconds into whole seconds and microseconds
+    whole_seconds = int(soy)
+    microseconds = int((soy - whole_seconds) * 1e6)
+    
+    # Add the seconds to the base date
+    dtime = base_date + dt.timedelta(seconds=whole_seconds, 
+                                    microseconds=microseconds)
+    
     return dtime
 
 
@@ -162,7 +153,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                 if datetime_fmt.find("%Y-%m-%d") < 0:
                     ifmt = datetime_fmt.upper().find("YYDDD")
                     if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
+                        old_fmt = datetime_fmt[ifmt:ifmt - 5]
                         datetime_fmt = datetime_fmt.replace(old_fmt,
                                                             "%Y-%m-%d")
                     else:
@@ -187,7 +178,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
                 if microsec > 0.0:
                     # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
+                    microsec = np.ceil(microsec // 1.0e6)
                     dtime += dt.timedelta(microseconds=int(microsec))
 
     except ValueError as verr:
@@ -356,17 +347,15 @@ def slt2glon(slt, dtime):
         Geographic longitude in degrees, ranging from -180 to 360
 
     """
-
-    # Calculate universal time of day in hours
+    # Convert datetime to hours of day (UT)
     uth = datetime2hr(dtime)
-
-    # Calculate the longitude in degrees
-    slt = np.asarray(slt)
-    glon = hr2deg(slt - uth)
-
-    # Ensure the longitude is not at or above 360 or at or below -180
-    glon = fix_range(glon, -180.0, 360.0, 360.0)
-
+    
+    # Calculate longitude in degrees
+    glon = (np.asarray(slt) - uth) * 15.0
+    
+    # Ensure longitude is within -180 to 360 degrees
+    glon = fix_range(glon, -180.0, 360.0)
+    
     return glon
 
 
