@@ -133,7 +133,7 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
 
         if datetime_fmt.upper().find("YEAR") >= 0:
             ipart = datetime_fmt.upper().find("YEAR")
-            case_part = datetime_fmt[ipart:ipart + 4]
+            case_part = datetime_fmt[ipart:4 + ipart]
             int_cols.append(dfmt_parts.index(case_part))
         if datetime_fmt.upper().find("SOY") >= 0:
             ipart = datetime_fmt.upper().find("SOY")
@@ -174,7 +174,7 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
 
     # Build and add the datetime objects to the output dictionary
     dt_keys = ['datetime', 'DATETIME', 'DT', 'dt']
-    if len(datetime_cols) > 0 and datetime_fmt is not None:
+    if datetime_fmt is not None and len(datetime_cols) > 0:
         idt = 0
         while dt_keys[idt] in out.keys():
             idt += 1
@@ -209,7 +209,7 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
 
             # Cycle through each of the columns in this data row
             for num, name in enumerate(keylist):
-                if idt < len(dt_keys) and name == dt_keys[idt]:
+                if name == dt_keys[idt] and idt < len(dt_keys):
                     # Build the convert_time input
                     for icol, dcol in enumerate(datetime_cols):
                         line_val = line[dcol].astype(ldtype[dcol])
