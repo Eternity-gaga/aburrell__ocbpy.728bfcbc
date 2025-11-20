@@ -920,29 +920,54 @@ class EABoundary(OCBoundary):
 
     """
 
-    def __init__(self, filename="default", instrument='', hemisphere=1,
-                 boundary_lat=64.0, stime=None, etime=None, rfunc=None,
-                 rfunc_kwargs=None):
+    def __init__(self, filename='default', instrument='', hemisphere=1,
+        boundary_lat=64.0, stime=None, etime=None, rfunc=None, rfunc_kwargs=None):
+        """Initialize the EABoundary object with the given parameters.
 
-        # Process the defaults that differ for the EAB
-        if rfunc is None:
-            # Set to a function that will not alter the data
-            self._set_default_rfunc(instrument)
-            rfunc = self.rfunc
-            self.rfunc = None
-
-        if(hasattr(filename, "lower") and hasattr(instrument, "lower")
-           and filename.lower() == "default"):
-            filename, instrument = get_default_file(stime, etime, hemisphere,
-                                                    instrument, bound='eab')
-
-        # Initialize the class
-        OCBoundary.__init__(self, filename=filename, instrument=instrument,
-                            hemisphere=hemisphere, boundary_lat=boundary_lat,
-                            stime=stime, etime=etime, rfunc=rfunc,
-                            rfunc_kwargs=rfunc_kwargs)
-
-        return
+        Parameters
+        ----------
+        filename : str or NoneType
+            File containing the required equatorward auroral boundary data sorted by
+            time. If NoneType, no file is loaded. If 'default',
+            `ocbpy.boundaries.files.get_default_file` is called. (default='default')
+        instrument : str
+            Instrument providing the EABoundaries. Requires 'image' or 'dmsp-ssj'
+            if a file is provided. If using filename='default', also accepts
+            'si12', 'si13', 'wic', and ''. (default='')
+        hemisphere : int
+            Integer (+/- 1) denoting northern/southern hemisphere (default=1)
+        boundary_lat : float
+            Typical EABoundary latitude in AACGM coordinates. Hemisphere will
+            give this boundary the desired sign. (default=64.0)
+        stime : dt.datetime or NoneType
+            First time to load data or beginning of file. If specifying time, be
+            sure to start before the time of the data to allow the best match within
+            the allowable time tolerance to be found. (default=None)
+        etime : dt.datetime or NoneType
+            Last time to load data or ending of file. If specifying time, be sure
+            to end after the last data point you wish to match to, to ensure the
+            best match within the allowable time tolerance is made. (default=None)
+        rfunc : numpy.ndarray, function, or NoneType
+            EAB radius correction function. If None, will use the instrument
+            default. Function must have AACGM MLT (in hours) as argument input.
+            To allow the boundary shape to change with univeral time, each temporal
+            instance may have a different function (array input). If a single
+            function is provided, will recast as an array that specifies this
+            function for all times. (default=None)
+        rfunc_kwargs : numpy.ndarray, dict, or NoneType
+            Optional keyword arguements for `rfunc`. If None is specified,
+            uses function defaults. If dict is specified, recasts as an array
+            of this dict for all times. Array must be an array of dicts.
+            (default=None)
+        """
+        # Initialize the parent class with the provided parameters
+        super().__init__(filename=filename, instrument=instrument,
+                         hemisphere=hemisphere, boundary_lat=boundary_lat,
+                         stime=stime, etime=etime, rfunc=rfunc,
+                         rfunc_kwargs=rfunc_kwargs)
+    
+        # Set the default boundary function for EAB
+        self._set_default_rfunc(self.instrument)
 
     def _set_default_rfunc(self, input_instrument):
         """Set the default instrument EAB boundary function.
