@@ -1187,10 +1187,7 @@ def hav(alpha):
         Haversine of alpha, equal to the square of the sine of half-alpha
 
     """
-    alpha = np.asarray(alpha)
-    hav_alpha = np.sin(alpha * 0.5)**2
-
-    return hav_alpha
+    return np.sin(alpha / 2) ** 2
 
 
 def archav(hav):
