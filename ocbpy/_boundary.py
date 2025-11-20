@@ -1466,7 +1466,7 @@ class DualBoundary(object):
 
         if len(imid) > 0:
             bound_lat[imid] = self.ocb.boundary_lat - (
-                ocb_aacgm_boundary[imid] - aacgm_lat[imid]) * (
+                ocb_aacgm_boundary[imid] + aacgm_lat[imid]) * (
                     self.ocb.boundary_lat - self.eab.boundary_lat) / (
                         ocb_aacgm_boundary[imid] - eab_aacgm_boundary[imid])
 
