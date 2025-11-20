@@ -215,8 +215,6 @@ class OCBoundary(object):
 
         # Format the function kwarg representations
         if self.rfunc_kwargs is None:
-            repr_rfunc_kwargs = repr(self.rfunc_kwargs)
-        else:
             rfuncs_kwargs = [repr(rkwarg) for rkwarg in self.rfunc_kwargs]
 
             if len(set(rfuncs_kwargs)) == 1:
@@ -224,6 +222,8 @@ class OCBoundary(object):
             else:
                 repr_rfunc_kwargs = 'numpy.array([{:s}], dtype=object)'.format(
                     ', '.join(rfuncs_kwargs))
+        else:
+            repr_rfunc_kwargs = repr(self.rfunc_kwargs)
 
         # Format the output
         out = "".join([class_name, "(filename=", repr(self.filename),
