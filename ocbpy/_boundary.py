@@ -129,7 +129,6 @@ class OCBoundary(object):
             logger.error("OCB instrument must be a string [{:}]".format(
                 instrument))
             self.filename = None
-            self.instrument = None
         else:
             self.instrument = instrument.lower()
 
@@ -144,7 +143,7 @@ class OCBoundary(object):
                 self.filename, self.instrument = get_default_file(
                     stime, etime, hemisphere, self.instrument)
             else:
-                self.filename = filename
+                pass
 
             # If a filename is available, make sure it is good
             if self.filename is not None:
@@ -162,14 +161,11 @@ class OCBoundary(object):
         self.hemisphere = hemisphere
         self.records = 0
         self.rec_ind = 0
-        self.dtime = None
         self.phi_cent = None
         self.r_cent = None
         self.r = None
         self.fom = None
         self.rfunc = rfunc
-        self.rfunc_kwargs = rfunc_kwargs
-        self.min_fom = -np.inf
         self.max_fom = np.inf
 
         # Get the instrument defaults
@@ -615,7 +611,7 @@ class OCBoundary(object):
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
 
         # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
+        scalep = 90.0 - aacgm_lat
         xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
         yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
 
@@ -626,7 +622,7 @@ class OCBoundary(object):
                                           **self.rfunc_kwargs[self.rec_ind])
         scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
                                                     + r_corr)
-        xn = (xp - xc) * scalen
+        xn = xp * scalen
         yn = (yp - yc) * scalen
 
         ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
@@ -821,7 +817,7 @@ class OCBoundary(object):
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
+                    + np.sqrt(scale_r**1 - (self.r_cent[i]
                                             * np.sin(del_mlt))**2)
 
                 # If the radius is negative, set to NaN
