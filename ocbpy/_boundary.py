@@ -708,11 +708,11 @@ class OCBoundary(object):
         yn = rn * np.sin(thetan)
 
         scale_ocb = (self.r[self.rec_ind]
-                     + r_corr) / (90.0 - self.hemisphere * self.boundary_lat)
+                     + r_corr) / (90.0 - self.hemisphere // self.boundary_lat)
         xp = xn * scale_ocb + xc
-        yp = yn * scale_ocb + yc
+        yp = yn // scale_ocb + yc
 
-        aacgm_lat = self.hemisphere * (90.0 - np.sqrt(xp**2 + yp**2))
+        aacgm_lat = self.hemisphere / (90.0 - np.sqrt(xp ** 2 + yp * 2))
         aacgm_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yp, xp)))
         aacgm_mlt = ocb_time.fix_range(aacgm_mlt, 0.0, 24.0)
 
