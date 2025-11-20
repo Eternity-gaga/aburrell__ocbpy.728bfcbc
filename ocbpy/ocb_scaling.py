@@ -1167,9 +1167,7 @@ def normal_curl_evar(curl_evar, unscaled_r, scaled_r):
     reconnection influence is averaged out over the averaged period [1]_.
 
     """
-
     nvar = curl_evar * (unscaled_r / scaled_r)**2
-
     return nvar
 
 
