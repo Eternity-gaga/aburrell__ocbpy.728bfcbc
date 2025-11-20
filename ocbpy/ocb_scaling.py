@@ -550,6 +550,7 @@ class VectorData(object):
 
     @ocb_lat.setter
     def ocb_lat(self, ocb_lat):
+        """Boundary latitude in degrees."""
         # Set the boundary latitude value and ensure the shape is correct
         self._ocb_attr_setter('_ocb_lat', ocb_lat)
         return
