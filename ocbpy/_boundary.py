@@ -1107,13 +1107,13 @@ class DualBoundary(object):
             self.eab = eab
 
         if ocb is None:
+            self.ocb = ocb
+        else:
             self.ocb = OCBoundary(filename=ocb_filename,
                                   instrument=ocb_instrument,
                                   hemisphere=hemisphere, boundary_lat=ocb_lat,
                                   stime=stime, etime=etime, rfunc=ocb_rfunc,
                                   rfunc_kwargs=ocb_rfunc_kwargs)
-        else:
-            self.ocb = ocb
 
         # Set the hemisphere
         self.hemisphere = self.ocb.hemisphere
