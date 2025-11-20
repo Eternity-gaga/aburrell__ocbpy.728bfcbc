@@ -642,9 +642,6 @@ class VectorData(object):
             Desired AAGCM tracing method (default='ALLOWTRACE')
 
         """
-        # Update the data values to be in magnetic coordinates
-        dtime = ocb.dtime[ocb.rec_ind] if self.ocb_ind.shape == () else [
-            ocb.dtime[ind] for ind in self.ocb_ind]
         self.update_vect_coords_to_mag(dtime, ocb.hemisphere)
 
         # If the OCB vector coordinates weren't included in the initial info,
@@ -687,12 +684,6 @@ class VectorData(object):
         # Set the AACGM coordinates of the OCB pole
         if hasattr(ocb, "ocb"):
             iocb = ocb.ocb_ind[self.ocb_ind]
-            self.unscaled_r = ocb.ocb.r[iocb] + self.r_corr
-            self.scaled_r = np.full(
-                shape=self.unscaled_r.shape,
-                fill_value=(90.0 - abs(ocb.ocb.boundary_lat)))
-            self.ocb_aacgm_mlt, self.ocb_aacgm_lat = vectors.get_pole_loc(
-                ocb.ocb.phi_cent[iocb], ocb.ocb.r_cent[iocb])
         else:
             self.unscaled_r = ocb.r[self.ocb_ind] + self.r_corr
             self.scaled_r = np.full(shape=self.unscaled_r.shape,
