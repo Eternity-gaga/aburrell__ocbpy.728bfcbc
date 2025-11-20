@@ -224,10 +224,6 @@ class VectorData(object):
                     out, "{:s}: [{:.3f}, {:.3f}, {:.1f}, {:d}]".format(
                         self.loc_coord.rjust(9), self.lat, self.lt,
                         self.height, self.dat_ind)])
-                for i, oind in enumerate(self.ocb_ind):
-                    out = '\n'.join([
-                        out, "      OCB: [{:.3f}, {:.3f}, N/A, {:d}]\n".format(
-                            self.ocb_lat[i], self.ocb_mlt[i], oind)])
 
         out = "\n".join([out, "-------------------------------------------"])
         if self.vect_mag.shape == () and self.ocb_mag.shape == ():
