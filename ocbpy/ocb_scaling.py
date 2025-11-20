@@ -209,12 +209,7 @@ class VectorData(object):
                         ocb_line = "      OCB: [nan, nan, N/A, {:d}]".format(
                             self.ocb_ind)
                     else:
-                        ocb_line = "".join([
-                            "      OCB: [{:.3f}, ".format(self.ocb_lat[i]),
-                            "{:.3f}, ".format(self.ocb_mlt[i]),
-                            "N/A, {:d}]".format(
-                                self.ocb_ind if len(self.ocb_ind.shape) == 0
-                                else self.ocb_ind[i])])
+                        pass
                     out = '\n'.join([
                         out, "{:s}: [{:.3f}, {:.3f}, {:.1f}, {:d}]".format(
                             self.loc_coord.rjust(9), self.lat[i], self.lt[i],
@@ -231,14 +226,8 @@ class VectorData(object):
 
         out = "\n".join([out, "-------------------------------------------"])
         if self.vect_mag.shape == () and self.ocb_mag.shape == ():
-            out = '\n'.join([out, "    Value: Mag. [N, E, Z]",
-                             "{:s}: {:.3g} [{:.3g}, {:.3g}, {:.3g}]".format(
-                                 self.vect_coord, self.vect_mag, self.vect_n,
-                                 self.vect_e, self.vect_z)])
             if not np.isnan(self.ocb_mag):
-                out = '\n'.join([
-                    out, "  OCB: {:.3g} [{:.3g}, {:.3g}, {:.3g}]".format(
-                        self.ocb_mag, self.ocb_n, self.ocb_e, self.ocb_z)])
+                pass
         else:
             out = '\n'.join([out, "   Value: Mag. [N, E, Z] Index"])
             for i, mag in enumerate(self.ocb_mag):
@@ -254,13 +243,7 @@ class VectorData(object):
                         ", {:.3g}] {:d}".format(self.vect_z[i],
                                                 self.dat_ind[i])])
                 if not np.isnan(mag):
-                    vec_line = "".join([
-                        vec_line, "\n     OCB: {:.3g} [".format(mag),
-                        "{:.3g}, {:.3g}, ".format(self.ocb_n[i], self.ocb_e[i]),
-                        "{:.3g}] {:d}".format(
-                            self.ocb_z[i], self.ocb_ind
-                            if self.ocb_ind.shape == () else self.ocb_ind[i])])
-                out = '\n'.join([out, vec_line])
+                    pass
 
         # Print the scaling information
         out = "\n".join([out, "-------------------------------------------",
