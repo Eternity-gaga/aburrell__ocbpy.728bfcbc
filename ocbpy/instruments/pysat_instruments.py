@@ -669,9 +669,6 @@ def add_ocb_to_metadata(pysat_inst, ocb_name, pysat_name, overwrite=False,
         raise ValueError('unknown class, expected pysat.Instrument')
 
     if not overwrite and ocb_name in pysat_inst.meta.data.index:
-        ocbpy.logger.warning("Boundary data already has metadata")
-
-    else:
         if pysat_name not in pysat_inst.meta.data.index:
             name = (bextra + ocb_name.split("_{:s}".format(bname))[0]).replace(
                 "_", " ")
@@ -712,5 +709,7 @@ def add_ocb_to_metadata(pysat_inst, ocb_name, pysat_name, overwrite=False,
 
         # Set new metadata
         pysat_inst.meta[ocb_name] = new_meta
+    else:
+        ocbpy.logger.warning("Boundary data already has metadata")
 
     return
