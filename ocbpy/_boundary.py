@@ -194,45 +194,14 @@ class OCBoundary(object):
 
     def __repr__(self):
         """Provide an evaluatable representation of the OCBoundary object."""
-        class_name = repr(self.__class__).split("'")[1]
-
-        # Get the start and end times
-        stime = None if self.dtime is None else self.dtime[0]
-        etime = None if self.dtime is None else self.dtime[-1]
-
-        # Format the function representations
-        if self.rfunc is None:
-            repr_rfunc = repr(self.rfunc)
-        else:
-            rfuncs = [".".join([ff.__module__, ff.__name__])
-                      for ff in self.rfunc]
-
-            if len(set(rfuncs)) == 1:
-                repr_rfunc = rfuncs[0]
-            else:
-                repr_rfunc = 'numpy.array([{:s}], dtype=object)'.format(
-                    ', '.join(rfuncs))
-
-        # Format the function kwarg representations
-        if self.rfunc_kwargs is None:
-            repr_rfunc_kwargs = repr(self.rfunc_kwargs)
-        else:
-            rfuncs_kwargs = [repr(rkwarg) for rkwarg in self.rfunc_kwargs]
-
-            if len(set(rfuncs_kwargs)) == 1:
-                repr_rfunc_kwargs = rfuncs_kwargs[0]
-            else:
-                repr_rfunc_kwargs = 'numpy.array([{:s}], dtype=object)'.format(
-                    ', '.join(rfuncs_kwargs))
-
-        # Format the output
-        out = "".join([class_name, "(filename=", repr(self.filename),
-                       ", instrument=", repr(self.instrument),
-                       ", hemisphere={:d}, ".format(int(self.hemisphere)),
-                       "boundary_lat={:f}, stime=".format(self.boundary_lat),
-                       repr(stime), ", etime=", repr(etime), ", rfunc=",
-                       repr_rfunc, ", rfunc_kwargs=", repr_rfunc_kwargs, ")"])
-        return out
+        out_str = "".join([repr(self.__class__).split("'")[1], "(filename=",
+                          repr(self.filename), ", instrument=", repr(self.instrument),
+                          ", hemisphere=", repr(self.hemisphere), ", boundary_lat=",
+                          repr(self.boundary_lat), ", stime=", repr(self.dtime[0] if self.dtime is not None else None),
+                          ", etime=", repr(self.dtime[-1] if self.dtime is not None else None),
+                          ", rfunc=", repr(self.rfunc), ", rfunc_kwargs=",
+                          repr(self.rfunc_kwargs), ")"])
+        return out_str
 
     def __str__(self):
         """Provide readable representation of the OCBoundary object."""
