@@ -628,7 +628,7 @@ def reshape_pad_mask_flatten(data, mask):
 
 
 def add_ocb_to_metadata(pysat_inst, ocb_name, pysat_name, overwrite=False,
-                        notes='', isvector=False):
+    notes='', isvector=False):
     """Update pysat metadata for OCB data.
 
     Parameters
@@ -652,65 +652,31 @@ def add_ocb_to_metadata(pysat_inst, ocb_name, pysat_name, overwrite=False,
         If input pysat Instrument object is the wrong class
 
     """
-    bound_desc = {"ocb": "Open Closed field-line Boundary",
-                  "eab": "Equatorward Auroral Boundary",
-                  "dualb": "Dual Boundary", "": ""}
-
-    bname = ""
-    for bkey in ocb_name.split("_"):
-        if len(bkey) > 0 and bkey in bound_desc.keys():
-            bname = bkey
-            break
-
-    bextra = "" if len(bname) == 0 else "{:s}_".format(bname.upper())
-
     # Test the input
     if not isinstance(pysat_inst, pysat.Instrument):
         raise ValueError('unknown class, expected pysat.Instrument')
 
-    if not overwrite and ocb_name in pysat_inst.meta.data.index:
-        ocbpy.logger.warning("Boundary data already has metadata")
-
+    # Get the metadata for the original variable if it exists
+    if pysat_name in pysat_inst.meta.keys():
+        meta = pysat_inst.meta[pysat_name]
     else:
-        if pysat_name not in pysat_inst.meta.data.index:
-            name = (bextra + ocb_name.split("_{:s}".format(bname))[0]).replace(
-                "_", " ")
-            new_meta = {pysat_inst.meta.labels.fill_val: np.nan,
-                        pysat_inst.meta.labels.name: name,
-                        pysat_inst.meta.labels.desc: name.replace(
-                            bname.upper(), bound_desc[bname]),
-                        pysat_inst.meta.labels.min_val: -np.inf,
-                        pysat_inst.meta.labels.max_val: np.inf}
-        elif isvector:
-            name = (bextra + ocb_name.split("_{:s}".format(bname))[0]).replace(
-                "_", " ")
-            new_meta = {pysat_inst.meta.labels.fill_val: np.nan,
-                        pysat_inst.meta.labels.name: name,
-                        pysat_inst.meta.labels.desc: "".join([
-                            bound_desc[bname], pysat_inst.meta[pysat_name][
-                                pysat_inst.meta.labels.desc]]),
-                        pysat_inst.meta.labels.units: pysat_inst.meta[
-                            pysat_name][pysat_inst.meta.labels.units],
-                        pysat_inst.meta.labels.min_val: pysat_inst.meta[
-                            pysat_name][pysat_inst.meta.labels.min_val],
-                        pysat_inst.meta.labels.max_val: pysat_inst.meta[
-                            pysat_name][pysat_inst.meta.labels.max_val]}
-        else:
-            # Initialize with old values
-            labels = [ll for ll in pysat_inst.meta.data.keys()]
-            new_meta = {ll: pysat_inst.meta[pysat_name][ll] for ll in labels}
+        meta = {}
 
-            # Update certain categories with OCB information
-            new_meta[pysat_inst.meta.labels.fill_val] = np.nan
-            new_meta[pysat_inst.meta.labels.name] = "".join([
-                bname.upper(), " ", new_meta[pysat_inst.meta.labels.name]])
-            new_meta[pysat_inst.meta.labels.desc] = "".join([
-                bound_desc[bname], new_meta[pysat_inst.meta.labels.desc]])
+    # Add/update the notes
+    if 'notes' in meta and not overwrite:
+        meta['notes'] = ' '.join([meta['notes'], notes])
+    else:
+        meta['notes'] = notes
 
-        # Set the notes
-        new_meta[pysat_inst.meta.labels.notes] = notes
+    # Set the data type
+    if isvector:
+        meta['data_type'] = 'vector'
+    else:
+        meta['data_type'] = 'scalar'
 
-        # Set new metadata
-        pysat_inst.meta[ocb_name] = new_meta
+    # Add the boundary-specific metadata
+    meta['boundary_data'] = True
+    meta['original_name'] = pysat_name
 
-    return
+    # Update the pysat metadata
+    pysat_inst.meta[ocb_name] = meta
