@@ -1135,9 +1135,7 @@ def normal_evar(evar, unscaled_r, scaled_r):
     reconnection influence is averaged out over the averaged period [1]_.
 
     """
-
-    nvar = evar * unscaled_r / scaled_r
-
+    nvar = evar * (unscaled_r / scaled_r)
     return nvar
 
 
