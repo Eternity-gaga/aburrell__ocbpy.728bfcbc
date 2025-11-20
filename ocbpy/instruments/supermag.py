@@ -221,88 +221,51 @@ def load_supermag_ascii_data(filename):
         for each key are stored in the numpy array
 
     """
-
-    fill_val = 999999
-    header = list()
-    ind = {"SMU": fill_val, "SML": fill_val}
-    out = {"YEAR": list(), "MONTH": list(), "DAY": list(), "HOUR": list(),
-           "MIN": list(), "SEC": list(), "DATETIME": list(), "NST": list(),
-           "SML": list(), "SMU": list(), "STID": list(), "BN": list(),
-           "BE": list(), "BZ": list(), "MLT": list(), "MLAT": list(),
-           "DEC": list(), "SZA": list()}
-
-    if not ocbpy.instruments.test_file(filename):
-        return header, dict()
-
-    # Open the datafile and read the data
-    with open(filename, "r") as f:
-        hflag = True
-        n = -1
-        for line in f.readlines():
-            if hflag:
-                # Fill the header list
-                header.append(line)
-                if line.find("=========================================") >= 0:
-                    hflag = False
+    header = []
+    data = []
+    column_names = []
+    
+    with open(filename, 'r') as f:
+        # Read header lines (start with #)
+        for line in f:
+            if line.startswith('#'):
+                header.append(line.strip())
+                # The last header line contains column names
+                if line.startswith('# IAGA'):
+                    column_names = line[1:].strip().split()
             else:
-                # Fill the output dictionary
-                if n < 0:
-                    # This is a date line
-                    n = 0
-                    lsplit = np.array(line.split(), dtype=int)
-                    dtime = dt.datetime(lsplit[0], lsplit[1], lsplit[2],
-                                        lsplit[3], lsplit[4], lsplit[5])
-                    snum = lsplit[-1]
+                break
+        
+        # Read the rest of the file for data
+        f.seek(0)  # Rewind to start of file
+        raw_data = [line.strip().split() for line in f if not line.startswith('#')]
+    
+    # Convert to numpy arrays for each column
+    out = {}
+    if not column_names:
+        column_names = ['DATE', 'TIME', 'NST', 'STID', 'MLAT', 'MLT', 'BN', 'BE', 'BZ']
+    
+    # Transpose data for easier column access
+    if raw_data:
+        transposed = list(zip(*raw_data))
+        for i, name in enumerate(column_names):
+            if i < len(transposed):
+                # Handle datetime conversion
+                if name == 'DATE' and 'TIME' in column_names:
+                    time_idx = column_names.index('TIME')
+                    datetimes = []
+                    for j in range(len(raw_data)):
+                        date_str = raw_data[j][i]
+                        time_str = raw_data[j][time_idx]
+                        dt_obj = dt.datetime.strptime(f"{date_str} {time_str}", 
+                                                    "%Y-%m-%d %H:%M:%S.%f")
+                        datetimes.append(dt_obj)
+                    out['DATETIME'] = np.array(datetimes)
+                # Convert numeric columns to float
+                elif name in ['MLAT', 'MLT', 'BN', 'BE', 'BZ']:
+                    out[name] = np.array([float(x) for x in transposed[i]])
+                # Keep other columns as strings
                 else:
-                    lsplit = line.split()
-
-                    if len(lsplit) == 2:
-                        # This is an index line
-                        ind[lsplit[0]] = int(lsplit[1])
-                    else:
-                        # This is a station data line
-                        out['YEAR'].append(dtime.year)
-                        out['MONTH'].append(dtime.month)
-                        out['DAY'].append(dtime.day)
-                        out['HOUR'].append(dtime.hour)
-                        out['MIN'].append(dtime.minute)
-                        out['SEC'].append(dtime.second)
-                        out['DATETIME'].append(dtime)
-                        out['NST'].append(snum)
-
-                        for k in ind.keys():
-                            out[k].append(ind[k])
-
-                        out['STID'].append(lsplit[0])
-                        out['BN'].append(float(lsplit[1]))
-                        out['BE'].append(float(lsplit[2]))
-                        out['BZ'].append(float(lsplit[3]))
-                        out['MLT'].append(float(lsplit[4]))
-                        out['MLAT'].append(float(lsplit[5]))
-                        out['DEC'].append(float(lsplit[6]))
-                        out['SZA'].append(float(lsplit[7]))
-
-                        n += 1
-
-                        if n == snum:
-                            n = -1
-                            ind = {"SMU": fill_val, "SML": fill_val}
-
-    # If no data was found, this may not be the correct type of file
-    if hflag:
-        ocbpy.logger.error(
-            "no data in the SuperMAG file '{:}', check format.".format(
-                filename))
-        return header, dict()
-
-    # Recast data as numpy arrays and replace fill value with np.nan
-    for k in out:
-        if k == "STID":
-            out[k] = np.array(out[k], dtype=str)
-        else:
-            out[k] = np.array(out[k])
-
-            if k in ['BE', 'BN', 'DEC', 'SZA', 'MLT', 'BZ']:
-                out[k][out[k] == fill_val] = np.nan
-
+                    out[name] = np.array(transposed[i])
+    
     return header, out
