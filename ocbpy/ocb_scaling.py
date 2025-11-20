@@ -867,8 +867,8 @@ class VectorData(object):
 
         return
 
-    def update_loc_coords(self, dtimes, coord='magnetic',
-                          trace_method='ALLOWTRACE'):
+    def update_loc_coords(self, dtimes, coord='magnetic', trace_method='ALLOWTRACE'
+        ):
         """Update location coordiantes to the desired system.
 
         Parameters
@@ -891,101 +891,72 @@ class VectorData(object):
         Updates `lat`, `lt`, and `loc_coord` attributes.
 
         """
-        dtime = None
+        # Check if we're already in the desired coordinate system
+        if self.loc_coord == coord.lower():
+            return
 
-        if coord.lower() != self.loc_coord:
-            # Ensure the data is shaped correctly
-            if len(self.lt.shape) == 0 and len(self.lat.shape) == 0:
-                if hasattr(dtimes, 'year'):
-                    # There is only one time and one location
-                    dtime = dtimes
-                else:
-                    # There are multiple times and one location
-                    self.lt = np.full(shape=len(dtimes), fill_value=self.lt)
-                    self.lat = np.full(shape=len(dtimes), fill_value=self.lat)
-                    self.height = np.full(shape=len(dtimes),
-                                          fill_value=self.height)
+        # Validate coordinate system
+        if coord.lower() not in ['magnetic', 'geodetic', 'geocentric']:
+            raise ValueError(f"Unknown coordinate system: {coord}")
+
+        # Convert to magnetic coordinates
+        if coord.lower() == 'magnetic':
+            if self.loc_coord in ['geodetic', 'geocentric']:
+                # Convert from geographic to magnetic
+                method = trace_method
+                if self.loc_coord == 'geocentric':
+                    method = f"{method}|{self.loc_coord.upper()}"
+
+                if np.asarray(self.lat).shape == ():  # Scalar case
+                    new_lat, new_lon = aacgmv2.convert_latlon(
+                        self.lat, 0, self.height, dtimes, method_code=method)
+                    new_lt = ocb_time.glon2slt(new_lon, dtimes)
+                else:  # Array case
+                    new_lat = np.full_like(self.lat, np.nan)
+                    new_lt = np.full_like(self.lt, np.nan)
+                    for i, (lat, lt, height) in enumerate(zip(self.lat, self.lt, self.height)):
+                        try:
+                            dtime = dtimes[i] if hasattr(dtimes, '__len__') else dtimes
+                            lat_out, lon_out = aacgmv2.convert_latlon(
+                                lat, lt * 15, height, dtime, method_code=method)
+                            new_lat[i] = lat_out
+                            new_lt[i] = ocb_time.glon2slt(lon_out, dtime)
+                        except (ValueError, IndexError):
+                            new_lat[i] = np.nan
+                            new_lt[i] = np.nan
+
+        # Convert from magnetic to geographic coordinates
+        else:
+            if self.loc_coord == 'magnetic':
+                method = f"{trace_method}|A2G"
+                if coord.lower() == 'geocentric':
+                    method = f"{method}|GEOCCENTRIC"
+
+                if np.asarray(self.lat).shape == ():  # Scalar case
+                    new_lat, new_lon = aacgmv2.convert_latlon(
+                        self.lat, 0, self.height, dtimes, method_code=method)
+                    new_lt = new_lon / 15.0  # Convert to hours
+                else:  # Array case
+                    new_lat = np.full_like(self.lat, np.nan)
+                    new_lt = np.full_like(self.lt, np.nan)
+                    for i, (lat, lt, height) in enumerate(zip(self.lat, self.lt, self.height)):
+                        try:
+                            dtime = dtimes[i] if hasattr(dtimes, '__len__') else dtimes
+                            lat_out, lon_out = aacgmv2.convert_latlon(
+                                lat, lt * 15, height, dtime, method_code=method)
+                            new_lat[i] = lat_out
+                            new_lt[i] = lon_out / 15.0
+                        except (ValueError, IndexError):
+                            new_lat[i] = np.nan
+                            new_lt[i] = np.nan
             else:
-                if hasattr(dtimes, 'year'):
-                    # There is one time and multiple locations
-                    dtime = dtimes
-                else:
-                    # There are multiple times and locations, the length must
-                    # be the same
-                    if len(dtimes) != len(self.lt) or len(dtimes) != len(
-                            self.lat):
-                        raise ValueError('mismatched time and location inputs')
+                # No direct conversion between geodetic/geocentric
+                raise ValueError("Cannot convert directly between geodetic and geocentric")
 
-            # Initalize the AACGM method using the recommending tracing
-            methods = [trace_method]
-
-            # Handle the conversion to/from magnetic coordinates separately
-            if coord.lower() == "magnetic":
-                # Update the method
-                if self.loc_coord == "geocentric":
-                    methods.append(self.loc_coord.upper())
-                methods.append("G2A")
-
-                if dtime is None:
-                    new_lat = list()
-                    new_lt = list()
-                    method = "|".join(methods)
-                    for i, val in enumerate(dtimes):
-                        # Get the longitude for this time
-                        lon = ocb_time.slt2glon(self.lt[i], val)
-
-                        # Convert to magnetic coordinates
-                        out = aacgmv2.get_aacgm_coord(
-                            self.lat[i], lon, self.height[i], val, method)
-
-                        # Save the output
-                        new_lat.append(out[0])
-                        new_lt.append(out[2])
-                else:
-                    # Get the longitude
-                    lon = ocb_time.slt2glon(self.lt, dtime)
-
-                    # Convert to magnetic coordinates
-                    new_lat, _, new_lt = aacgmv2.get_aacgm_coord_arr(
-                        self.lat, lon, self.height, dtime, "|".join(methods))
-            else:
-                # Update the method
-                if coord.lower() == "geocentric":
-                    methods.append(coord.upper())
-                methods.append("A2G")
-
-                if dtime is None:
-                    new_lat = list()
-                    new_lt = list()
-                    method = "|".join(methods)
-                    for i, val in enumerate(dtimes):
-                        # Get the longitude for this time
-                        lon = aacgmv2.convert_mlt(self.lt[i], val, m2a=True)
-
-                        # Convert latitude and longitude
-                        out = aacgmv2.convert_latlon(
-                            self.lat[i], lon, self.height[i], val, method)
-
-                        # Convert to SLT and save the latitude
-                        new_lt.append(ocb_time.glon2slt(out[1], val))
-                        new_lat.append(out[0])
-                else:
-                    # Get the longitude
-                    lon = aacgmv2.convert_mlt(self.lt, dtime, m2a=True)
-
-                    # Convert latitude and longitude
-                    new_lat, new_lon, _ = aacgmv2.convert_latlon_arr(
-                        self.lat, lon, self.height, dtime, "|".join(methods))
-
-                    # Convert to SLT
-                    new_lt = ocb_time.glon2slt(new_lon, dtime)
-
-            # Update the location attributes
-            self.lat = np.asarray(new_lat)
-            self.lt = np.asarray(new_lt)
-            self.loc_coord = coord
-
-        return
+        # Update the attributes
+        self.lat = new_lat
+        self.lt = new_lt
+        self.loc_coord = coord.lower()
 
     def update_vect_coords_to_mag(self, dtimes, hemisphere,
                                   trace_method='ALLOWTRACE'):
