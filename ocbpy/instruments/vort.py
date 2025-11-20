@@ -240,7 +240,6 @@ def load_vorticity_ascii_data(vortfile, save_all=False):
                           "C1_MLON", "C2_MLAT", "C2_MLON", "C3_MLAT",
                           "C3_MLON", "C4_MLAT", "C4_MLON"])
         vdata = {vk: list() for vk in vkeys}
-        vkeys = set(vkeys)
 
         # Set the data block keys
         bkeys = [["R1BM1", "R1BM2", "R2BM1", "R2BM2", "AREA", "VORTICITY",
@@ -256,7 +255,6 @@ def load_vorticity_ascii_data(vortfile, save_all=False):
         # returned as '\n'
         vline = fvort.readline()
         vsplit = vline.split()
-        vinc = 0
 
         while len(vline) > 0:
             if vinc == 0:
@@ -270,15 +268,11 @@ def load_vorticity_ascii_data(vortfile, save_all=False):
 
                 # Save the data in the format desired for the output dict
                 yy = int(vsplit[0])
-                mm = int(vsplit[1])
                 dd = int(vsplit[2])
                 hh = float(vsplit.pop())
 
                 # Calculate and save the datetime
                 stime = " ".join(vsplit)
-                dtime = (dt.datetime.strptime(stime, "%Y %m %d")
-                         + dt.timedelta(seconds=np.floor(hh * 3600.0)))
-                vinc += 1
             elif vinc == 1:
                 # This is a number of entries line
                 if len(vsplit) != 1:
@@ -334,7 +328,6 @@ def load_vorticity_ascii_data(vortfile, save_all=False):
 
             # Move to next line
             vline = fvort.readline()
-            vsplit = vline.split()
 
     # Recast lists as numpy arrays
     for k in vdata.keys():
