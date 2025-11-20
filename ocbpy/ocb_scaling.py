@@ -444,19 +444,6 @@ class VectorData(object):
             Index for assigning data to the local OCB attributes
 
         """
-        # OCBoundary and EABoundary have thre outputs, DualBoundary has four
-        if len(out_coord) == 3:
-            if ind is None:
-                (self.ocb_lat, self.ocb_mlt, self.r_corr) = out_coord
-            else:
-                (self.ocb_lat[ind], self.ocb_mlt[ind],
-                 self.r_corr[ind]) = out_coord
-        else:
-            if ind is None:
-                (self.ocb_lat, self.ocb_mlt, _, self.r_corr) = out_coord
-            else:
-                (self.ocb_lat[ind], self.ocb_mlt[ind], _,
-                 self.r_corr[ind]) = out_coord
         return
 
     @property
