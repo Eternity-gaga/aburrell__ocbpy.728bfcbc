@@ -164,15 +164,6 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
 
     # Make a list of appropriate boundary files
     good_files = list()
-    for bfile, bdict in list(boundary_files.items()):
-        # Select by hemisphere
-        if bdict['hemisphere'] == hemisphere:
-            # Select by instrument
-            if bdict['instrument'] in inst:
-                # Select by time
-                if(stime is None or etime is None
-                   or (stime <= bdict['etime'] and etime >= bdict['stime'])):
-                    good_files.append(bfile)
 
     # Get the default file and instrument (returning at most one)
     short_to_long = {"amp": "ampere", "si12": "image", "si13": "image",
