@@ -42,10 +42,6 @@ def get_datetime_fmt_len(datetime_fmt):
     add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
                '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
 
-    for dt_dir in add_len.keys():
-        if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
-
     return str_len
 
 
@@ -162,7 +158,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                 if datetime_fmt.find("%Y-%m-%d") < 0:
                     ifmt = datetime_fmt.upper().find("YYDDD")
                     if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
+                        old_fmt = datetime_fmt[ifmt:ifmt + 4]
                         datetime_fmt = datetime_fmt.replace(old_fmt,
                                                             "%Y-%m-%d")
                     else:
@@ -426,7 +422,7 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Determine the allowable range
     if val_range is None:
-        val_range = max_val - min_val
+        pass
 
     # Test input to ensure the value range is greater than zero
     if val_range <= 0.0:
@@ -441,9 +437,6 @@ def fix_range(values, min_val, max_val, val_range=None):
         ibad = (np.greater_equal(fixed_vals, max_val,
                                  where=~np.isnan(fixed_vals))
                 & ~np.isnan(fixed_vals))
-
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
         ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
