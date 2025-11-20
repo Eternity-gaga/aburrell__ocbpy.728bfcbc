@@ -1018,12 +1018,10 @@ class VectorData(object):
                 self.update_loc_coords(dtimes, coord=self.vect_coord,
                                        trace_method=trace_method)
                 geo_lt = np.asarray(self.lt)
-                geo_lat = np.asarray(self.lat)
 
                 # Re-assign the location values
                 self.lt = np.asarray(mag_lt)
                 self.lat = np.asarray(mag_lat)
-                self.loc_coord = 'magnetic'
             else:
                 # Assign the geographic location
                 geo_lt = np.asarray(self.lt)
@@ -1032,7 +1030,6 @@ class VectorData(object):
                 # Update the location coordiantes to be magnetic
                 self.update_loc_coords(dtimes, trace_method=trace_method)
                 mag_lt = np.asarray(self.lt)
-                mag_lat = np.asarray(self.lat)
 
             # Exit if the magnetic coordinates can't be calculated
             if np.all(np.isnan(mag_lat)) or np.all(np.isnan(mag_lt)):
@@ -1043,10 +1040,7 @@ class VectorData(object):
                 if len(geo_lt.shape) == 0:
                     # The geographic values are singlular, expand them
                     geo_lt = np.full(shape=mag_lt.shape, fill_value=geo_lt)
-                    geo_lat = np.full(shape=mag_lt.shape, fill_value=geo_lat)
                 elif len(mag_lt.shape) == 0:
-                    # The magnetic values are singular, expend them
-                    mag_lt = np.full(shape=geo_lt.shape, fill_value=mag_lt)
                     mag_lat = np.full(shape=geo_lt.shape, fill_value=mag_lat)
 
             # Determine if the time input is list-like
@@ -1099,7 +1093,6 @@ class VectorData(object):
 
             # Assign the new vector data and coordinate specification
             self.vect_n = np.asarray(mag_n)
-            self.vect_e = np.asarray(mag_e)
             self.vect_z = np.asarray(mag_z)
             self.vect_coord = "magnetic"
 
