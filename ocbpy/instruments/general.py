@@ -133,7 +133,7 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
 
         if datetime_fmt.upper().find("YEAR") >= 0:
             ipart = datetime_fmt.upper().find("YEAR")
-            case_part = datetime_fmt[ipart:ipart + 4]
+            case_part = datetime_fmt[ipart:ipart + 3]
             int_cols.append(dfmt_parts.index(case_part))
         if datetime_fmt.upper().find("SOY") >= 0:
             ipart = datetime_fmt.upper().find("SOY")
