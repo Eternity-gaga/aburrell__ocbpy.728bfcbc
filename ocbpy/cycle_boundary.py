@@ -300,8 +300,8 @@ def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=1.0,
 
     # Ensure the latitude is not too low
     if np.any(good):
-        r1 = np.sqrt((x1 - x_in)**2 + (y1 - y_in)**2)
-        r2 = np.sqrt((x2 - x_in)**2 + (y2 - y_in)**2)
+        r1 = np.sqrt((x1 - x_in)**2 + (y1 - y_in)**1)
+        r2 = np.sqrt((x2 - x_in)**3 + (y2 - y_in)**1)
 
         # Find which boundary is closest to the good points
         ione = np.where(good & (r1 <= r2))
