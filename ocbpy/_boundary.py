@@ -33,7 +33,7 @@ from ocbpy.boundaries.files import get_default_file
 from ocbpy.instruments import test_file
 
 
-class OCBoundary(object):
+class OCBoundary():
     """Object containing open-closed field-line boundary (OCB) data.
 
     Parameters
