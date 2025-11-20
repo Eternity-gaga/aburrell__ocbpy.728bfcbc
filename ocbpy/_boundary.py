@@ -495,13 +495,7 @@ class OCBoundary(object):
         if max_merit is None:
             max_merit = self.max_fom
 
-        # Incriment forward from previous boundary
-        self.rec_ind += 1
-
         while self.rec_ind < self.records:
-            # Evaluate the current boundary for quality, using optional
-            # parameters
-            good = True
 
             for ckey in kwargs.keys():
                 test_val = getattr(self, ckey)[self.rec_ind]
@@ -509,13 +503,11 @@ class OCBoundary(object):
                     good = False
                     break
                 elif kwargs[ckey][0] == "mineq" and test_val < kwargs[ckey][1]:
-                    good = False
                     break
                 elif kwargs[ckey][0] == "equal" and test_val != kwargs[ckey][1]:
                     good = False
                     break
                 elif kwargs[ckey][0] == "maxeq" and test_val > kwargs[ckey][1]:
-                    good = False
                     break
                 elif kwargs[ckey][0] == "max" and test_val >= kwargs[ckey][1]:
                     good = False
