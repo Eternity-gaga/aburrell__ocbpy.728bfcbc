@@ -91,11 +91,6 @@ def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None,
 
     # Ensure the input parameters are appropriate
     get_all = False
-    if sat_nums is None:
-        sat_nums = known_sats
-
-        if stime is None and etime is None:
-            get_all = True
 
     if not np.all([snum in known_sats for snum in sat_nums]):
         raise ValueError("".join(["unknown satellite ID in ",
@@ -151,18 +146,6 @@ def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None,
     # Access the zip archive
     with zipfile.ZipFile(archive_name, 'r') as zref:
         namelist = zref.namelist()
-
-        if get_all:
-            # If all boundaries are desired, extract all
-            zref.extractall(out_dir)
-            out_files = [os.path.join(out_dir, fname) for fname in namelist]
-        else:
-            # Otherwise, extract files for the desired satellites and times
-            out_files = list()
-
-            for fname in namelist:
-                if evaluate_dmsp_boundary_file(fname, stime, etime, sat_nums):
-                    out_files.append(zref.extract(fname, path=out_dir))
 
     # Remove the zip archive, if desired
     if rm_temp:
