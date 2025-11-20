@@ -857,15 +857,14 @@ class OCBoundary(object):
         correction that changes with UT
 
         """
-
-        if self.instrument in ["image", "dmsp-ssj"]:
-            self.rfunc = np.full(shape=self.records,
-                                 fill_value=ocbcor.circular)
-        elif self.instrument == "ampere":
-            self.rfunc = np.full(shape=self.records,
-                                 fill_value=ocbcor.elliptical)
+        if self.instrument in ["", "default", "image", "dmsp-ssj", "ampere"]:
+            self.rfunc = ocbcor.circular
+        elif not hasattr(self.instrument, "lower"):
+            # Allow an empty class object to be initialised
+            self.rfunc = None
         else:
-            raise ValueError("unknown instrument: {:}".format(self.instrument))
+            # Only raise an error if the input instrument is a string
+            raise ValueError("unknown instrument")
 
         return
 
