@@ -210,30 +210,6 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
             # Cycle through each of the columns in this data row
             for num, name in enumerate(keylist):
                 if idt < len(dt_keys) and name == dt_keys[idt]:
-                    # Build the convert_time input
-                    for icol, dcol in enumerate(datetime_cols):
-                        line_val = line[dcol].astype(ldtype[dcol])
-
-                        if dfmt_parts[icol].find("%") == 0:
-                            if dfmt_parts[icol][1] in time_formats:
-                                ckey = "tod"
-                            else:
-                                ckey = "date"
-                        else:
-                            ckey = dfmt_parts[icol].lower()
-                            if ckey in ['year', 'soy']:
-                                line_val = int(line_val)
-                            elif ckey == 'sod':
-                                line_val = float(line_val)
-
-                        if ckey not in convert_time_input.keys():
-                            convert_time_input[ckey] = line_val
-                        else:
-                            if convert_time_input[ckey] is None:
-                                convert_time_input[ckey] = line_val
-                            else:
-                                convert_time_input[ckey] = " ".join([
-                                    convert_time_input[ckey], line_val])
 
                     # Convert the string into a datetime object
                     ftime = ocbt.convert_time(**convert_time_input)
