@@ -507,6 +507,7 @@ class VectorData(object):
         return
 
     @property
+    @property
     def ocb_ind(self):
         """Boundary index(es)."""
         return self._ocb_ind
