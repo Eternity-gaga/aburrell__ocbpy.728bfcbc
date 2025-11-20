@@ -103,23 +103,21 @@ def yyddd_to_date(yyddd):
         Datetime object containing date information
 
     """
-    if not isinstance(yyddd, str):
-        raise ValueError("YYDDD must be a string")
-
-    # Remove any decimal data
-    yyddd = yyddd.split(".")[0]
-
-    # Select the year
-    year = int(yyddd[:-3]) + 1900
-
-    # Format the datetime string
-    dtime = dt.datetime.strptime("{:d} {:s}".format(year, yyddd[-3:]), "%Y %j")
-
+    # Extract years since 1900 (first 2 digits) and convert to integer
+    yy = int(yyddd[:2])
+    full_year = 1900 + yy
+    
+    # Extract day of year (last 3 digits) and convert to integer
+    ddd = int(yyddd[2:])
+    
+    # Create datetime object from year and day of year
+    dtime = dt.datetime.strptime(f"{full_year}-{ddd}", "%Y-%j")
+    
     return dtime
 
 
-def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
-                 tod=None, datetime_fmt="%Y-%m-%d %H:%M:%S"):
+def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None, tod=
+    None, datetime_fmt='%Y-%m-%d %H:%M:%S'):
     """Convert to datetime from multiple time formats.
 
     Parameters
@@ -149,55 +147,27 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
         Datetime object
 
     """
+    # Handle year and seconds of year case
+    if year is not None and soy is not None:
+        dtime = year_soy_to_datetime(year, soy)
+    # Handle years since 1900 and day of year case
+    elif yyddd is not None:
+        dtime = yyddd_to_date(yyddd)
+    # Handle date and time of day case
+    elif date is not None and tod is not None:
+        datetime_str = f"{date} {tod}"
+        dtime = dt.datetime.strptime(datetime_str, datetime_fmt)
+    # Handle date only case
+    elif date is not None:
+        dtime = dt.datetime.strptime(date, datetime_fmt)
+    else:
+        raise ValueError("Insufficient time information provided")
 
-    try:
-        if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
-        else:
-            if yyddd is not None:
-                ddate = yyddd_to_date(yyddd)
-                date = ddate.strftime("%Y-%m-%d")
-
-                # Ensure that the datetime format contains current date format
-                if datetime_fmt.find("%Y-%m-%d") < 0:
-                    ifmt = datetime_fmt.upper().find("YYDDD")
-                    if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
-                        datetime_fmt = datetime_fmt.replace(old_fmt,
-                                                            "%Y-%m-%d")
-                    else:
-                        datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
-            if tod is None:
-                str_time = "{:}".format(date)
-
-                # Ensure that the datetime format does not contain time
-                for time_fmt in [" %H:%M:%S", " SOD"]:
-                    time_loc = datetime_fmt.upper().find(time_fmt)
-                    if time_loc > 0:
-                        datetime_fmt = datetime_fmt[:time_loc]
-            else:
-                str_time = "{:s} {:s}".format(date, tod)
-
-            dtime = dt.datetime.strptime(str_time, datetime_fmt)
-
-            if sod is not None:
-                # Add the seconds of day to dtime
-                microsec, sec = np.modf(sod)
-                dtime += dt.timedelta(seconds=int(sec))
-
-                if microsec > 0.0:
-                    # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
-                    dtime += dt.timedelta(microseconds=int(microsec))
-
-    except ValueError as verr:
-        if(len(verr.args) > 0
-           and verr.args[0].startswith('unconverted data remains: ')):
-            vsplit = verr.args[0].split(" ")
-            dtime = dt.datetime.strptime(str_time[:-(len(vsplit[-1]))],
-                                         datetime_fmt)
-        else:
-            raise ValueError(verr)
+    # Handle seconds of day if provided
+    if sod is not None:
+        if date is None and yyddd is None and (year is None or soy is None):
+            raise ValueError("Cannot use sod without date information")
+        dtime += dt.timedelta(seconds=sod)
 
     return dtime
 
@@ -254,10 +224,10 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     """
 
     lt = np.asarray(lt)
-    lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
+    lon = 15.0 * lt  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
+    if min_deg - max_deg < 360.0:
         min_deg = max_deg - 360.0
         ocbpy.logger.warning(
             "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
@@ -356,17 +326,15 @@ def slt2glon(slt, dtime):
         Geographic longitude in degrees, ranging from -180 to 360
 
     """
-
-    # Calculate universal time of day in hours
+    # Convert datetime to hours of day (UT)
     uth = datetime2hr(dtime)
-
-    # Calculate the longitude in degrees
-    slt = np.asarray(slt)
-    glon = hr2deg(slt - uth)
-
-    # Ensure the longitude is not at or above 360 or at or below -180
-    glon = fix_range(glon, -180.0, 360.0, 360.0)
-
+    
+    # Calculate longitude in degrees
+    glon = (np.asarray(slt) - uth) * 15.0
+    
+    # Ensure longitude is within -180 to 360 degrees
+    glon = fix_range(glon, -180.0, 360.0)
+    
     return glon
 
 
@@ -434,16 +402,14 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Fix the values, allowing for deviations that are multiples of the
     # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals)) & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] -= val_range
         ibad = (np.greater_equal(fixed_vals, max_val,
                                  where=~np.isnan(fixed_vals))
                 & ~np.isnan(fixed_vals))
 
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals)) | ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
         ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
