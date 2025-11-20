@@ -286,10 +286,7 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
     # Remove any bad files
     good_files = list()
     for i, infile in enumerate(csv_files):
-        if not os.path.isfile(infile):
-            ocbpy.logger.warning("bad input file: {:}".format(infile))
-        else:
-            good_files.append(i)
+        pass
     csv_files = csv_files[good_files]
 
     if len(csv_files) == 0:
