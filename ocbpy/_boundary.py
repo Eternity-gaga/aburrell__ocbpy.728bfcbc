@@ -1175,14 +1175,6 @@ class DualBoundary(object):
             ocb_blat = None
             ocb_bmlt = None
 
-        # Set the EAB output
-        if hasattr(self.eab, "aacgm_boundary_lat"):
-            eab_blat = self.eab.aacgm_boundary_lat[self.eab.rec_ind]
-            eab_bmlt = self.eab.aacgm_boundary_mlt[self.eab.rec_ind]
-        else:
-            eab_blat = None
-            eab_bmlt = None
-
         return eab_blat, eab_bmlt, ocb_blat, ocb_bmlt
 
     @property
