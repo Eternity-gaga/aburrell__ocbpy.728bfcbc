@@ -314,88 +314,54 @@ def calc_dest_polar_angle(pole_quad, vect_quad, base_naz_angle, pole_angle):
         If the input quadrant data is undefined
 
     """
-    quad_range = np.arange(1, 5)
-
-    # Test input
-    if not np.isin(pole_quad, quad_range).any():
-        raise ValueError("destination coordinate pole quadrant is undefined")
-
-    if not np.isin(vect_quad, quad_range).any():
-        raise ValueError("data vector quadrant is undefined")
-
-    # Cast the necessary variables
+    # Convert inputs to numpy arrays
+    pole_quad = np.asarray(pole_quad)
+    vect_quad = np.asarray(vect_quad)
     base_naz_angle = np.asarray(base_naz_angle)
     pole_angle = np.asarray(pole_angle)
-
-    # Initialise the quadrant dictionary
+    
+    # Initialize output array
+    dest_naz_angle = np.full(shape=base_naz_angle.shape, fill_value=np.nan)
+    
+    # Check for undefined quadrants
+    if np.any((pole_quad < 1) | (pole_quad > 4)):
+        raise ValueError("destination coordinate pole quadrant is undefined")
+    if np.any((vect_quad < 1) | (vect_quad > 4)):
+        raise ValueError("data vector quadrant is undefined")
+    
+    # Create masks for each quadrant combination
     nan_mask = ~np.isnan(base_naz_angle) & ~np.isnan(pole_angle)
-    quads = {oquad: {vquad:
-                     (pole_quad == oquad) & (vect_quad == vquad) & nan_mask
-                     for vquad in quad_range} for oquad in quad_range}
-
-    # Create masks for the different quadrant combinations
-    abs_mask = quads[1][1] | quads[2][2] | quads[3][3] | quads[4][4]
-    add_mask = (quads[1][2] | quads[1][3] | quads[2][1] | quads[2][4]
-                | quads[3][1] | quads[4][2])
-    mpa_mask = quads[1][4] | quads[2][3]
-    maa_mask = quads[3][2] | quads[4][1]
-    cir_mask = quads[3][4] | quads[4][3]
-
-    # Initialise the output
-    dest_naz_angle = np.full(shape=(base_naz_angle + pole_angle
-                                    + abs_mask).shape, fill_value=np.nan)
-
-    # Calculate OCB polar angle based on the quadrants and other angles
-    if np.any(abs_mask):
-        if len(dest_naz_angle.shape) == 0:
-            dest_naz_angle = abs(base_naz_angle - pole_angle)
-        elif len(nan_mask.shape) == 0:
-            dest_naz_angle[abs_mask] = abs(base_naz_angle - pole_angle)
-        else:
-            dest_naz_angle[abs_mask] = abs(base_naz_angle
-                                           - pole_angle)[abs_mask]
-
-    if np.any(add_mask):
-        if len(dest_naz_angle.shape) == 0:
-            dest_naz_angle = pole_angle + base_naz_angle
-            if dest_naz_angle > 180.0:
-                dest_naz_angle = 360.0 - dest_naz_angle
-        elif len(nan_mask.shape) == 0:
-            add_val = pole_angle + base_naz_angle
-            dest_naz_angle[add_mask] = add_val
-            if add_val > 180.0:
-                dest_naz_angle[add_mask] = 360.0 - add_val
-        else:
-            dest_naz_angle[add_mask] = (pole_angle + base_naz_angle)[add_mask]
-            lmask = (dest_naz_angle > 180.0) & add_mask
-            if np.any(lmask):
-                dest_naz_angle[lmask] = 360.0 - dest_naz_angle[lmask]
-
-    if np.any(mpa_mask):
-        if len(dest_naz_angle.shape) == 0:
-            dest_naz_angle = base_naz_angle - pole_angle
-        elif len(nan_mask.shape) == 0:
-            dest_naz_angle[mpa_mask] = (base_naz_angle - pole_angle)
-        else:
-            dest_naz_angle[mpa_mask] = (base_naz_angle - pole_angle)[mpa_mask]
-
-    if np.any(maa_mask):
-        if len(dest_naz_angle.shape) == 0:
-            dest_naz_angle = pole_angle - base_naz_angle
-        elif len(nan_mask.shape) == 0:
-            dest_naz_angle[maa_mask] = (pole_angle - base_naz_angle)
-        else:
-            dest_naz_angle[maa_mask] = (pole_angle - base_naz_angle)[maa_mask]
-
-    if np.any(cir_mask):
-        if len(dest_naz_angle.shape) == 0:
-            dest_naz_angle = 360.0 - base_naz_angle - pole_angle
-        elif len(nan_mask.shape) == 0:
-            dest_naz_angle[cir_mask] = 360.0 - base_naz_angle - pole_angle
-        else:
-            dest_naz_angle[cir_mask] = (360.0 - base_naz_angle
-                                        - pole_angle)[cir_mask]
-
+    quads = {o: {v: (pole_quad == o) & (vect_quad == v) & nan_mask 
+                for v in range(1,5)} for o in range(1,5)}
+    
+    # Calculate destination angle for each quadrant combination
+    for o in range(1,5):
+        for v in range(1,5):
+            mask = quads[o][v]
+            if np.any(mask):
+                if o == v:
+                    # Same quadrant
+                    dest_naz_angle[mask] = base_naz_angle[mask] + pole_angle[mask]
+                elif (o == 1 and v == 4) or (o == 2 and v == 3) or \
+                     (o == 3 and v == 2) or (o == 4 and v == 1):
+                    # Adjacent quadrants (1-4, 2-3, 3-2, 4-1)
+                    dest_naz_angle[mask] = 180.0 - base_naz_angle[mask] + pole_angle[mask]
+                elif (o == 1 and v == 2) or (o == 2 and v == 1) or \
+                     (o == 3 and v == 4) or (o == 4 and v == 3):
+                    # Opposite quadrants (1-2, 2-1, 3-4, 4-3)
+                    dest_naz_angle[mask] = 180.0 - base_naz_angle[mask] - pole_angle[mask]
+                elif (o == 1 and v == 3) or (o == 2 and v == 4) or \
+                     (o == 3 and v == 1) or (o == 4 and v == 2):
+                    # Diagonal quadrants (1-3, 2-4, 3-1, 4-2)
+                    dest_naz_angle[mask] = base_naz_angle[mask] - pole_angle[mask]
+    
+    # Normalize angles to 0-360 range
+    dest_naz_angle = dest_naz_angle % 360.0
+    
+    # Handle scalar case
+    if dest_naz_angle.shape == ():
+        dest_naz_angle = float(dest_naz_angle)
+    
     return dest_naz_angle
 
 
