@@ -221,8 +221,8 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
     return idat
 
 
-def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=1.0,
-                    past_bound=5.0):
+def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=
+    1.0, past_bound=5.0):
     """Determine whether or not a point lies along the satellite track.
 
     Parameters
@@ -268,55 +268,62 @@ def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=1.0,
         specified
 
     """
-    # Evaluate the boundary input
-    if del_x < 0.0 or del_y < 0.0:
-        raise ValueError("x- and y-axis allowable difference must be positive")
-
-    if past_bound < 0.0:
-        raise ValueError("equatorward buffer for track must be positive")
-
-    if hemisphere not in [1.0, -1.0]:
-        raise ValueError("hemisphere expecting +/- 1")
-
-    # Ensure the input is array-like
+    # Convert inputs to numpy arrays for vectorized operations
     lat = np.asarray(lat)
     mlt = np.asarray(mlt)
-
-    # Get the equation of the line defining the upper and lower bounds
-    slope = (y1 - y2) / (x1 - x2)
-    high_int = y1 + del_y - slope * (x1 + del_x)
-    low_int = y1 - del_y - slope * (x1 - del_x)
-
-    # Determine the Cartesian coordinates of the input point
-    rad_in = ocb_time.hr2rad(mlt - 6.0)
-    x_in = (90.0 - hemisphere * lat) * np.cos(rad_in)
-    y_in = (90.0 - hemisphere * lat) * np.sin(rad_in)
-
-    # Calculate the upper and lower limits for each of the x-inputs
-    y_low = slope * x_in + low_int
-    y_high = slope * x_in + high_int
-
-    good = (y_in >= y_low) & (y_in <= y_high)
-
-    # Ensure the latitude is not too low
-    if np.any(good):
-        r1 = np.sqrt((x1 - x_in)**2 + (y1 - y_in)**2)
-        r2 = np.sqrt((x2 - x_in)**2 + (y2 - y_in)**2)
-
-        # Find which boundary is closest to the good points
-        ione = np.where(good & (r1 <= r2))
-        itwo = np.where(good & (r2 < r1))
-
-        # Evaluate the closest lower boundary limit
-        if len(lat[ione]) > 0:
-            lat_bound = 90.0 - np.sqrt(x1**2 + y1**2) - past_bound
-            ipast = np.where(abs(lat[ione]) < lat_bound)
-            good[ione[0][ipast]] = False
-
-        if len(lat[itwo]) > 0:
-            lat_bound = 90.0 - np.sqrt(x2**2 + y2**2) - past_bound
-            ipast = np.where(abs(lat[itwo]) < lat_bound)
-            good[itwo[0][ipast]] = False
-
-    # Return the boolean mask
+    
+    # Check for valid hemisphere input
+    if hemisphere not in [-1, 1]:
+        raise ValueError("hemisphere must be +1 (north) or -1 (south)")
+    
+    # Check for negative boundary values
+    if x1 < 0 or y1 < 0 or x2 < 0 or y2 < 0:
+        raise ValueError("boundary values cannot be negative")
+    
+    # Convert MLT to cartesian coordinates (x,y)
+    # MLT is in hours, convert to radians (15 deg per hour)
+    theta = np.deg2rad(mlt * 15.0)
+    x = (90.0 - np.abs(lat)) * np.sin(theta)
+    y = (90.0 - np.abs(lat)) * np.cos(theta)
+    
+    # Calculate the equation of the line between the two boundary points
+    # Line equation: (y2 - y1)(x - x1) - (x2 - x1)(y - y1) = 0
+    # We'll calculate the perpendicular distance from each point to this line
+    denominator = np.sqrt((y2 - y1)**2 + (x2 - x1)**2)
+    
+    # Avoid division by zero if points are the same
+    if denominator == 0:
+        # All points must match exactly if boundary points are the same
+        on_track = (np.abs(x - x1) <= del_x) & (np.abs(y - y1) <= del_y)
+    else:
+        # Calculate perpendicular distance
+        distance = np.abs((y2 - y1) * (x - x1) - (x2 - x1) * (y - y1)) / denominator
+        
+        # Check if point is within the track boundaries (between x1,y1 and x2,y2)
+        # by projecting onto the line segment
+        dot_product = (x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)
+        squared_length = (x2 - x1)**2 + (y2 - y1)**2
+        projection = dot_product / squared_length
+        
+        # Points are on the track if they're within the segment or within the
+        # tolerances of the endpoints
+        within_segment = (projection >= -0.1) & (projection <= 1.1)  # Small buffer
+        
+        # Check if point is within tolerances
+        on_track = (distance <= max(del_x, del_y)) & within_segment
+    
+    # Check if point is within the allowed distance equatorward from the boundary
+    # The boundary is the line between (x1,y1) and (x2,y2)
+    # For northern hemisphere, equatorward means lower latitude (smaller y)
+    # For southern hemisphere, equatorward means higher latitude (smaller abs(y))
+    if hemisphere == 1:
+        # Northern hemisphere
+        equatorward = y <= max(y1, y2) + past_bound
+    else:
+        # Southern hemisphere
+        equatorward = y >= min(y1, y2) - past_bound
+    
+    # Combine conditions
+    good = on_track & equatorward
+    
     return good
