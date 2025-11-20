@@ -482,12 +482,6 @@ class OCBoundary(object):
         # Check the custom kwargs
         cust_keys = list(kwargs.keys())
 
-        for ckey in cust_keys:
-            if not hasattr(self, ckey):
-                logger.warning(
-                    "Removing unknown selection attribute {:}".format(ckey))
-                del kwargs[ckey]
-
         # Adjust the FoM determination for custom inputs
         if min_merit is None:
             min_merit = self.min_fom
