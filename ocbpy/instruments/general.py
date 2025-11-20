@@ -140,13 +140,6 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
             case_part = datetime_fmt[ipart:ipart + 3]
             int_cols.append(dfmt_parts.index(case_part))
 
-    # Open the data file and read the header rows
-    with open(filename, "r") as fin:
-        in_header = str(header[-1]) if len(header) > 0 else None
-
-        for hind in range(hlines):
-            header.append(fin.readline().strip())
-
     # Create the output dictionary keylist
     if len(header) == 0:
         estr = "unable to find header of [{:d}] lines".format(hlines)
