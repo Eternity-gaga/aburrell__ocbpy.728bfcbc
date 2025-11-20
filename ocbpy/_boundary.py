@@ -1136,11 +1136,6 @@ class DualBoundary(object):
 
     def __str__(self):
         out = "Dual Boundary data\n{:d} good boundary ".format(self.records)
-        if self.records == 0:
-            out = "{:s}pairs\nMaximum ".format(out)
-        else:
-            out = "{:s}pairs from {:} to {:}\nMaximum ".format(
-                out, self.dtime[0], self.dtime[-1])
         out = "{:s} boundary difference of {:.1f} s".format(out, self.max_delta)
         out = "{:s}\n\n{:s}\n{:s}\n".format(out, self.eab.__str__(),
                                             self.ocb.__str__())
