@@ -1212,31 +1212,15 @@ def archav(hav):
     10-16 will be rounded to zero.  More negative numbers will return NaN.
 
     """
-
-    # Cast the output as array-like
     hav = np.asarray(hav)
-
-    # Initialize the output to NaN, so that values of NaN or negative
-    # numbers will return NaN
-    alpha = np.full(shape=hav.shape, fill_value=np.nan)
-
-    # If the number is positive, calculate the angle
-    norm_mask = (np.greater_equal(hav, 1.0e-16, where=~np.isnan(hav))
-                 & ~np.isnan(hav))
-    if np.any(norm_mask):
-        if hav.shape == ():
-            alpha = 2.0 * np.arcsin(np.sqrt(hav))
-        else:
-            alpha[norm_mask] = 2.0 * np.arcsin(np.sqrt(hav[norm_mask]))
-
-    #  The number is small enough that machine precision may have changed
-    # the sign, but it's a single-precission zero
-    small_mask = (np.less(abs(hav), 1.0e-16, where=~np.isnan(hav))
-                  & ~np.isnan(hav))
-    if np.any(small_mask):
-        if hav.shape == ():
-            alpha = 0.0
-        else:
-            alpha[small_mask] = 0.0
-
+    alpha = np.full_like(hav, np.nan)
+    
+    # Handle very small positive values
+    mask = (hav >= 0) & (np.abs(hav) < 1e-16)
+    alpha[mask] = 0.0
+    
+    # Handle valid positive values
+    mask = (hav >= 0) & (hav <= 1) & (np.abs(hav) >= 1e-16)
+    alpha[mask] = 2.0 * np.arcsin(np.sqrt(hav[mask]))
+    
     return alpha
