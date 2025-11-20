@@ -285,13 +285,12 @@ def hr2rad(lt, max_range=2.0 * np.pi):
         Longitude-like value in radians
 
     """
-
     lt = np.asarray(lt)
-    lon = lt * np.pi / 12.0
-
-    # Ensure the longitude range is realistic
-    lon = fix_range(lon, max_range - (2.0 * np.pi), max_range)
-
+    lon = lt * np.pi / 12.0  # 12 hours = pi radians
+    
+    # Ensure the radians are within the specified range
+    lon = fix_range(lon, 0.0, max_range, max_range)
+    
     return lon
 
 
