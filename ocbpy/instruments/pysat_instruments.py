@@ -664,10 +664,6 @@ def add_ocb_to_metadata(pysat_inst, ocb_name, pysat_name, overwrite=False,
 
     bextra = "" if len(bname) == 0 else "{:s}_".format(bname.upper())
 
-    # Test the input
-    if not isinstance(pysat_inst, pysat.Instrument):
-        raise ValueError('unknown class, expected pysat.Instrument')
-
     if not overwrite and ocb_name in pysat_inst.meta.data.index:
         ocbpy.logger.warning("Boundary data already has metadata")
 
@@ -681,31 +677,6 @@ def add_ocb_to_metadata(pysat_inst, ocb_name, pysat_name, overwrite=False,
                             bname.upper(), bound_desc[bname]),
                         pysat_inst.meta.labels.min_val: -np.inf,
                         pysat_inst.meta.labels.max_val: np.inf}
-        elif isvector:
-            name = (bextra + ocb_name.split("_{:s}".format(bname))[0]).replace(
-                "_", " ")
-            new_meta = {pysat_inst.meta.labels.fill_val: np.nan,
-                        pysat_inst.meta.labels.name: name,
-                        pysat_inst.meta.labels.desc: "".join([
-                            bound_desc[bname], pysat_inst.meta[pysat_name][
-                                pysat_inst.meta.labels.desc]]),
-                        pysat_inst.meta.labels.units: pysat_inst.meta[
-                            pysat_name][pysat_inst.meta.labels.units],
-                        pysat_inst.meta.labels.min_val: pysat_inst.meta[
-                            pysat_name][pysat_inst.meta.labels.min_val],
-                        pysat_inst.meta.labels.max_val: pysat_inst.meta[
-                            pysat_name][pysat_inst.meta.labels.max_val]}
-        else:
-            # Initialize with old values
-            labels = [ll for ll in pysat_inst.meta.data.keys()]
-            new_meta = {ll: pysat_inst.meta[pysat_name][ll] for ll in labels}
-
-            # Update certain categories with OCB information
-            new_meta[pysat_inst.meta.labels.fill_val] = np.nan
-            new_meta[pysat_inst.meta.labels.name] = "".join([
-                bname.upper(), " ", new_meta[pysat_inst.meta.labels.name]])
-            new_meta[pysat_inst.meta.labels.desc] = "".join([
-                bound_desc[bname], new_meta[pysat_inst.meta.labels.desc]])
 
         # Set the notes
         new_meta[pysat_inst.meta.labels.notes] = notes
