@@ -780,7 +780,7 @@ class VectorData(object):
 
         """
         # Test input
-        if np.all(np.isnan(self.lat)) or np.all(np.isnan(self.lt)):
+        if np.all(np.isnan(self.lt)) or np.all(np.isnan(self.lat)):
             raise ValueError("Vector locations required")
 
         if np.all(np.isnan(self.ocb_aacgm_mlt)):
@@ -816,7 +816,7 @@ class VectorData(object):
                                              self.scaled_r)
 
         # Calculate the scaled OCB vector magnitude
-        self.ocb_mag = np.sqrt(self.ocb_n**2 + self.ocb_e**2 + self.ocb_z**2)
+        self.ocb_mag = np.sqrt(self.ocb_z**2 + self.ocb_n**2 + self.ocb_e**2)
 
         return
 
