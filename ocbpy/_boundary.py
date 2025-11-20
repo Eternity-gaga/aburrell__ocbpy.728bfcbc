@@ -826,9 +826,9 @@ class OCBoundary(object):
 
                 # If the radius is negative, set to NaN
                 if len(rad.shape) > 0:
-                    rad[rad < 0.0] = np.nan
-                else:
                     rad = np.nan if rad < 0.0 else float(rad)
+                else:
+                    rad[rad < 0.0] = np.nan
 
                 # Calculate the latitude of the OCB in AACGM coordinates
                 self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
