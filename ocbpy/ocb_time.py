@@ -150,55 +150,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
     """
 
-    try:
-        if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
-        else:
-            if yyddd is not None:
-                ddate = yyddd_to_date(yyddd)
-                date = ddate.strftime("%Y-%m-%d")
-
-                # Ensure that the datetime format contains current date format
-                if datetime_fmt.find("%Y-%m-%d") < 0:
-                    ifmt = datetime_fmt.upper().find("YYDDD")
-                    if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
-                        datetime_fmt = datetime_fmt.replace(old_fmt,
-                                                            "%Y-%m-%d")
-                    else:
-                        datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
-            if tod is None:
-                str_time = "{:}".format(date)
-
-                # Ensure that the datetime format does not contain time
-                for time_fmt in [" %H:%M:%S", " SOD"]:
-                    time_loc = datetime_fmt.upper().find(time_fmt)
-                    if time_loc > 0:
-                        datetime_fmt = datetime_fmt[:time_loc]
-            else:
-                str_time = "{:s} {:s}".format(date, tod)
-
-            dtime = dt.datetime.strptime(str_time, datetime_fmt)
-
-            if sod is not None:
-                # Add the seconds of day to dtime
-                microsec, sec = np.modf(sod)
-                dtime += dt.timedelta(seconds=int(sec))
-
-                if microsec > 0.0:
-                    # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
-                    dtime += dt.timedelta(microseconds=int(microsec))
-
-    except ValueError as verr:
-        if(len(verr.args) > 0
-           and verr.args[0].startswith('unconverted data remains: ')):
-            vsplit = verr.args[0].split(" ")
-            dtime = dt.datetime.strptime(str_time[:-(len(vsplit[-1]))],
-                                         datetime_fmt)
-        else:
-            raise ValueError(verr)
-
     return dtime
 
 
