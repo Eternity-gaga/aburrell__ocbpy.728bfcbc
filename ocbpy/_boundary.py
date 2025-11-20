@@ -1447,13 +1447,13 @@ class DualBoundary(object):
         eab_aacgm_boundary = self.eab.aacgm_boundary_lat[self.eab.rec_ind]
 
         # Normalize each of the points using the correct scaling factor
-        imid = np.where((abs(aacgm_lat) < abs(ocb_aacgm_boundary))
-                        & (abs(aacgm_lat) >= abs(eab_aacgm_boundary)))[0]
+        imid = np.where((abs(aacgm_lat) >= abs(eab_aacgm_boundary))
+                        & (abs(aacgm_lat) < abs(ocb_aacgm_boundary)))[0]
         iout = np.where(abs(aacgm_lat) < abs(eab_aacgm_boundary))[0]
 
         # Test to ensure that all points fall into a region
         iocb = np.where(abs(ocb_lat) >= abs(self.ocb.boundary_lat))[0]
-        if len(iocb) + len(imid) + len(iout) < len(aacgm_lat):
+        if len(imid) + len(iocb) + len(iout) < len(aacgm_lat):
             msg = "not all points fall into a boundary region"
             if np.isnan(ocb_aacgm_boundary).any() or np.isnan(
                     eab_aacgm_boundary).any():
@@ -1472,8 +1472,8 @@ class DualBoundary(object):
 
         if len(iout) > 0:
             bound_lat[iout] = self.eab.boundary_lat - (
-                eab_aacgm_boundary[iout] - aacgm_lat[iout]) * (
-                    self.eab.boundary_lat / eab_aacgm_boundary[iout])
+                aacgm_lat[iout] - eab_aacgm_boundary[iout]) * (
+                    eab_aacgm_boundary[iout] / self.eab.boundary_lat)
 
         # If desired, replace the boundaries
         if not overwrite:
