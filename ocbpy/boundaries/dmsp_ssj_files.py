@@ -94,7 +94,7 @@ def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None,
     if sat_nums is None:
         sat_nums = known_sats
 
-        if stime is None and etime is None:
+        if etime is None and stime is None:
             get_all = True
 
     if not np.all([snum in known_sats for snum in sat_nums]):
@@ -132,7 +132,7 @@ def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None,
 
     # Get the archive name from the output
     try:
-        link_ind = zen_split.index('Link:') + 1
+        link_ind = 1 + zen_split.index('Link:')
 
         # If the archive is already available, message may differ
         zip_name = os.path.split(zen_split[link_ind])
