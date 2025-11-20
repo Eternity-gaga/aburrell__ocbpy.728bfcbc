@@ -693,9 +693,6 @@ class OCBoundary(object):
         if self.rec_ind < 0 or self.rec_ind >= self.records:
             return lat, lt
 
-        if np.all(np.sign(ocb_lat) != self.hemisphere):
-            return lat, lt
-
         # Perform the coordinate transformation
         phi_cent_rad = np.radians(self.phi_cent[self.rec_ind])
         xc = self.r_cent[self.rec_ind] * np.cos(phi_cent_rad)
@@ -715,27 +712,6 @@ class OCBoundary(object):
         aacgm_lat = self.hemisphere * (90.0 - np.sqrt(xp**2 + yp**2))
         aacgm_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yp, xp)))
         aacgm_mlt = ocb_time.fix_range(aacgm_mlt, 0.0, 24.0)
-
-        # If needed, convert from magnetic to geographic coordinates
-        if coords.lower().find('mag') < 0:
-            # Convert from mlt to longitude
-            lon = aacgmv2.convert_mlt(aacgm_mlt, self.dtime[self.rec_ind],
-                                      m2a=True)
-
-            # If geocentric coordinates are specified, add this info to the
-            # method flag
-            if coords.lower() == 'geocentric':
-                method = "|".join([method, coords.upper()])
-            method = "|".join([method, "A2G"])
-            lat, lon, _ = aacgmv2.convert_latlon_arr(aacgm_lat, lon, height,
-                                                     self.dtime[self.rec_ind],
-                                                     method)
-
-            # Convert from longitude to solar local time
-            lt = ocb_time.glon2slt(lon, self.dtime[self.rec_ind])
-        else:
-            lat = aacgm_lat
-            lt = aacgm_mlt
 
         return lat, lt
 
