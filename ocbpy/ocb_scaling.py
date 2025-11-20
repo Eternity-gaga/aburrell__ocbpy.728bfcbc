@@ -1060,6 +1060,11 @@ class VectorData(object):
             methods.append("A2G")
 
             if dtime is None:
+                mag_pole_glat, mag_pole_lon, _ = aacgmv2.convert_latlon(
+                    hemisphere * 90.0, 0.0, self.height, dtime,
+                    method_code='|'.join(methods))
+                mag_pole_slt = ocb_time.glon2slt(mag_pole_lon, dtime)
+            else:
                 mag_pole_glat = list()
                 mag_pole_slt = list()
                 method = '|'.join(methods)
@@ -1071,11 +1076,6 @@ class VectorData(object):
                     # Save the SLT and latitude
                     mag_pole_slt.append(ocb_time.glon2slt(out[1], val))
                     mag_pole_glat.append(out[0])
-            else:
-                mag_pole_glat, mag_pole_lon, _ = aacgmv2.convert_latlon(
-                    hemisphere * 90.0, 0.0, self.height, dtime,
-                    method_code='|'.join(methods))
-                mag_pole_slt = ocb_time.glon2slt(mag_pole_lon, dtime)
 
             mag_pole_glat = np.asarray(mag_pole_glat)
             mag_pole_slt = np.asarray(mag_pole_slt)
