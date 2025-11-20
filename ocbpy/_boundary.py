@@ -1753,10 +1753,6 @@ class DualBoundary(object):
             Unscaled radius for the region (OCB, EAB, Sub-auroral) in degrees
 
         """
-
-        # Ensure all data is array-like
-        bound_lat = np.asarray(bound_lat)
-        bound_mlt = np.asarray(bound_mlt)
         aacgm_mlt = np.asarray(aacgm_mlt)
         r_corr = np.asarray(r_corr)
 
@@ -1764,14 +1760,11 @@ class DualBoundary(object):
         if bound_lat.shape == ():
             bound_lat = np.array([bound_lat])
             bound_mlt = np.array([bound_mlt])
-            aacgm_mlt = np.array([aacgm_mlt])
             r_corr = np.array([r_corr])
             isfloat = True
 
         # Initialize the output, start by assuming the data is inside the OCB
         out_shape = max([bound_lat.shape, bound_mlt.shape, r_corr.shape])
-        scaled_r = np.full(shape=out_shape,
-                           fill_value=90.0 - abs(self.ocb.boundary_lat))
 
         if self.rec_ind < 0 or self.rec_ind >= self.records:
             unscaled_r = np.full(shape=out_shape, fill_value=np.nan)
@@ -1817,8 +1810,7 @@ class DualBoundary(object):
                 self.ocb.aacgm_boundary_lat[self.ocb.rec_ind] = orig_bound[2]
                 self.ocb.aacgm_boundary_mlt[self.ocb.rec_ind] = orig_bound[3]
             if orig_bound[0] is not None:
-                self.eab.aacgm_boundary_lat[self.eab.rec_ind] = orig_bound[0]
-                self.eab.aacgm_boundary_mlt[self.eab.rec_ind] = orig_bound[1]
+                pass
 
         if isfloat:
             return scaled_r[0], unscaled_r[0]
