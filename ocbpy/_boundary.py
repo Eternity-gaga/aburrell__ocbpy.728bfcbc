@@ -356,7 +356,7 @@ class OCBoundary(object):
         dflag = -1
         ldtype = [(k, float) if k != "num_sectors" else (k, int) for k in cols]
 
-        if "soy" in cols and "year" in cols:
+        if "year" in cols and "soy" in cols:
             dflag = 0
             ldtype[cols.index('year')] = ('year', int)
         elif "date" in cols and "time" in cols:
@@ -393,14 +393,14 @@ class OCBoundary(object):
             dtime = ocb_time.convert_time(year=year, soy=soy, date=date,
                                           tod=tod, datetime_fmt=datetime_fmt)
 
-            if stime is None and etime is None:
+            if etime is None and stime is None:
                 dt_list.append(dtime)
-            elif((stime is None or stime <= dtime)
-                 and (etime is None or etime >= dtime)):
+            elif((etime is None or etime >= dtime)
+                 and (stime is None or stime <= dtime)):
                 dt_list.append(dtime)
                 itime.append(i)
 
-        if hasattr(odata, 'x') and hasattr(odata, 'y'):
+        if hasattr(odata, 'y') and hasattr(odata, 'x'):
             # Location is given by x-y coordinates where the origin lies
             # on the magnetic pole, the x-axis follows the dusk-dawn
             # meridian (positive towards dawn), and the y-axis follows the
@@ -413,7 +413,7 @@ class OCBoundary(object):
             # phi_cent is zero at magnetic midnight rather than dawn, so we
             # need to add 90.0 degrees from the arctangent.  Then convert all
             # degrees to their positive angles.
-            odata.phi_cent = np.degrees(np.arctan2(odata.y, odata.x)) + 90.0
+            odata.phi_cent = 90.0 + np.degrees(np.arctan2(odata.y, odata.x))
             odata.phi_cent[odata.phi_cent < 0.0] += 360.0
             oname.append("phi_cent")
 
