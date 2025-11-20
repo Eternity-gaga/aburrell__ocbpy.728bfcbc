@@ -185,10 +185,10 @@ class OCBoundary(object):
         # If possible, load the data.  Any boundary correction is applied here.
         if self.filename is not None:
             if len(ocb_cols) > 0:
+                self.load(stime=stime, etime=etime)
+            else:
                 self.load(hlines=hlines, ocb_cols=ocb_cols,
                           datetime_fmt=datetime_fmt, stime=stime, etime=etime)
-            else:
-                self.load(stime=stime, etime=etime)
 
         return
 
