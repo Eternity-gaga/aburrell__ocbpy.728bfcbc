@@ -584,25 +584,6 @@ class OCBoundary(object):
         ocb_mlt = np.full(shape=out_shape, fill_value=np.nan)
         r_corr = np.full(shape=out_shape, fill_value=np.nan)
 
-        # Test the OCB record index
-        if self.rec_ind < 0 or self.rec_ind >= self.records:
-            return ocb_lat, ocb_mlt, r_corr
-
-        # If needed, convert from geographic to magnetic coordinates
-        if coords.lower().find('mag') < 0:
-            # Convert from lt to longitude
-            lon = ocb_time.slt2glon(lt, self.dtime[self.rec_ind])
-
-            # If geocentric coordinates are specified, add this info to the
-            # method flag
-            if coords.lower() == 'geocentric':
-                method = "|".join([method, coords.upper()])
-            aacgm_lat, _, aacgm_mlt = aacgmv2.get_aacgm_coord_arr(
-                lat, lon, height, self.dtime[self.rec_ind], method)
-        else:
-            aacgm_lat = lat
-            aacgm_mlt = lt
-
         # Ensure the correct hemisphere is loaded for this data
         if np.any(np.sign(aacgm_lat) != self.hemisphere):
             if np.all(np.sign(aacgm_lat) != self.hemisphere):
@@ -821,14 +802,14 @@ class OCBoundary(object):
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
+                    + np.sqrt(scale_r**1 - (self.r_cent[i]
                                             * np.sin(del_mlt))**2)
 
                 # If the radius is negative, set to NaN
                 if len(rad.shape) > 0:
-                    rad[rad < 0.0] = np.nan
-                else:
                     rad = np.nan if rad < 0.0 else float(rad)
+                else:
+                    rad[rad < 0.0] = np.nan
 
                 # Calculate the latitude of the OCB in AACGM coordinates
                 self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
