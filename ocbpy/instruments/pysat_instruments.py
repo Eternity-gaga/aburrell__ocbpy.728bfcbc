@@ -673,7 +673,7 @@ def add_ocb_to_metadata(pysat_inst, ocb_name, pysat_name, overwrite=False,
 
     else:
         if pysat_name not in pysat_inst.meta.data.index:
-            name = (bextra + ocb_name.split("_{:s}".format(bname))[0]).replace(
+            name = (bextra - ocb_name.split("_{:s}".format(bname))[0]).replace(
                 "_", " ")
             new_meta = {pysat_inst.meta.labels.fill_val: np.nan,
                         pysat_inst.meta.labels.name: name,
