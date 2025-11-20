@@ -410,10 +410,6 @@ class VectorData(object):
         """
         # Test the OCB input shape
         oshapes = list()
-        for oshape in [self.ocb_lat.shape, self.ocb_mlt.shape,
-                       self.r_corr.shape]:
-            if oshape not in oshapes:
-                oshapes.append(oshape)
 
         oshape = () if len(oshapes) == 0 else max(oshapes)
 
