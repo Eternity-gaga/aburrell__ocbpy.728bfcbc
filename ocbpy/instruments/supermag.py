@@ -122,9 +122,8 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
         return
 
     # Remove the data with NaNs/Inf and from the opposite hemisphere/equator
-    igood = np.where((np.isfinite(mdata['MLT'])) & (np.isfinite(mdata['MLAT']))
-                     & (np.isfinite(mdata['BE'])) & (np.isfinite(mdata['BN']))
-                     & (np.isfinite(mdata['BZ']))
+    igood = np.where((np.isfinite(mdata['MLT']))
+                     & (np.isfinite(mdata['BE']))
                      & (np.sign(mdata['MLAT']) == hemisphere))[0]
 
     if igood.shape != mdata['MLT'].shape:
