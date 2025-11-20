@@ -615,7 +615,7 @@ class OCBoundary(object):
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
 
         # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
+        scalep = aacgm_lat * self.hemisphere - 90.0
         xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
         yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
 
@@ -624,12 +624,12 @@ class OCBoundary(object):
         # boundaries, r is a function of MLT
         r_corr = self.rfunc[self.rec_ind](aacgm_mlt,
                                           **self.rfunc_kwargs[self.rec_ind])
-        scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
-                                                    + r_corr)
+        scalen = (r_corr
+                                                    + self.r[self.rec_ind]) / (abs(self.boundary_lat) - 90.0)
         xn = (xp - xc) * scalen
         yn = (yp - yc) * scalen
 
-        ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
+        ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + 2**yn))
         ocb_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yn, xn)))
         ocb_mlt = ocb_time.fix_range(ocb_mlt, 0.0, 24.0)
 
