@@ -642,85 +642,44 @@ class VectorData(object):
             Desired AAGCM tracing method (default='ALLOWTRACE')
 
         """
-        # Update the data values to be in magnetic coordinates
-        dtime = ocb.dtime[ocb.rec_ind] if self.ocb_ind.shape == () else [
-            ocb.dtime[ind] for ind in self.ocb_ind]
-        self.update_vect_coords_to_mag(dtime, ocb.hemisphere)
+        # Update the scaling function if provided
+        if scale_func is not None:
+            self.scale_func = scale_func
 
-        # If the OCB vector coordinates weren't included in the initial info,
-        # update them here
-        if(np.all(np.isnan(self.ocb_lat)) or np.all(np.isnan(self.ocb_mlt))
-           or np.all(np.isnan(self.r_corr))):
-            # Because the boundary locations and magnetic field are both time
-            # dependent, we can't call this function with multiple OCB/EABs
-            if self.ocb_ind.shape == ():
-                # Initialise the boundary index
-                ocb.rec_ind = self.ocb_ind
-
-                # Calculate the coordinates and save the output
-                out_coord = ocb.normal_coord(self.lat, self.lt,
-                                             coords=self.loc_coord,
-                                             height=self.height,
-                                             method=trace_method)
+        # Get the OCB coordinates for each data point
+        if self.dat_ind.shape == ():
+            # Single data point case
+            if hasattr(ocb, 'normal_coord'):
+                out_coord = ocb.normal_coord(self.lat, self.lt, self.height,
+                                            self.loc_coord, trace_method)
                 self._assign_normal_coord_output(out_coord)
-            else:
-                # Cycle through the boundary indices
-                for i, ocb.rec_ind in enumerate(self.ocb_ind):
-                    # Handle time different, depending on the OCB and
-                    # data shapes. Calcualte the coordinates and save the output
-                    if self.ocb_ind.shape == self.dat_ind.shape:
-                        out_coord = ocb.normal_coord(self.lat[i], self.lt[i],
-                                                     coords=self.loc_coord,
-                                                     height=self.height[i])
-                    else:
-                        out_coord = ocb.normal_coord(self.lat, self.lt,
-                                                     coords=self.loc_coord,
-                                                     height=self.height,
-                                                     method=trace_method)
-                    self._assign_normal_coord_output(out_coord, i)
-
-        # Exit if the OCB coordinates can't be calculated at this location
-        if(np.all(np.isnan(self.ocb_lat)) or np.all(np.isnan(self.ocb_mlt))
-           or np.all(np.isnan(self.r_corr))):
-            return
-
-        # Set the AACGM coordinates of the OCB pole
-        if hasattr(ocb, "ocb"):
-            iocb = ocb.ocb_ind[self.ocb_ind]
-            self.unscaled_r = ocb.ocb.r[iocb] + self.r_corr
-            self.scaled_r = np.full(
-                shape=self.unscaled_r.shape,
-                fill_value=(90.0 - abs(ocb.ocb.boundary_lat)))
-            self.ocb_aacgm_mlt, self.ocb_aacgm_lat = vectors.get_pole_loc(
-                ocb.ocb.phi_cent[iocb], ocb.ocb.r_cent[iocb])
         else:
-            self.unscaled_r = ocb.r[self.ocb_ind] + self.r_corr
-            self.scaled_r = np.full(shape=self.unscaled_r.shape,
-                                    fill_value=(90.0 - abs(ocb.boundary_lat)))
-            self.ocb_aacgm_mlt, self.ocb_aacgm_lat = vectors.get_pole_loc(
-                ocb.phi_cent[self.ocb_ind], ocb.r_cent[self.ocb_ind])
+            # Multiple data points case
+            for i, dind in enumerate(self.dat_ind):
+                if hasattr(ocb, 'normal_coord'):
+                    out_coord = ocb.normal_coord(self.lat[i], self.lt[i],
+                                                self.height[i], self.loc_coord,
+                                                trace_method)
+                    self._assign_normal_coord_output(out_coord, ind=i)
 
-        # Get the angle at the data vector appended by the AACGM and OCB poles
+        # Calculate the AACGM coordinates of the OCB pole
+        if hasattr(ocb, 'aacgm_boundary_lat'):
+            self.ocb_aacgm_lat = ocb.aacgm_boundary_lat[self.ocb_ind]
+            self.ocb_aacgm_mlt = ocb.aacgm_boundary_mlt[self.ocb_ind]
+
+        # Calculate the angle between the AACGM pole, data vector, and OCB pole
         self.calc_vec_pole_angle()
 
-        # Set the OCB and Vector quadrants
-        if np.any(~np.isnan(self.pole_angle)):
-            self.define_quadrants()
+        # Define the quadrants for the OCB pole and data vector
+        self.define_quadrants()
 
-            # Set the scaling function
-            if self.scale_func is None:
-                if scale_func is None:
-                    # This is not necessarily a bad thing, if the value does
-                    # not need to be scaled.
-                    ocbpy.logger.info("no scaling function provided")
-                else:
-                    self.scale_func = scale_func
+        # Scale the vector components to OCB coordinates
+        self.scale_vector()
 
-            # Assign the OCB vector default values and location.  Will also
-            # update the AACGM north azimuth of the vector.
-            self.scale_vector()
-
-        return
+        # Set the unscaled and scaled radii
+        if hasattr(ocb, 'r'):
+            self.unscaled_r = ocb.r[self.ocb_ind]
+            self.scaled_r = ocb.scaled_r[self.ocb_ind]
 
     def define_quadrants(self):
         """Define AACGM MLT quadrants for the OCB pole and data vector.
