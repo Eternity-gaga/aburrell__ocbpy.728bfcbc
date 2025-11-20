@@ -122,8 +122,6 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
     if hasattr(ocb, "get_next_good_ocb_ind"):
         cycle_method = getattr(ocb, "get_next_good_ocb_ind")
         cycle_kwargs = dict(kwargs)
-        cycle_kwargs["min_merit"] = min_merit
-        cycle_kwargs["max_merit"] = max_merit
     elif hasattr(ocb, "get_next_good_ind"):
         cycle_method = getattr(ocb, "get_next_good_ind")
         cycle_kwargs = {}
@@ -159,7 +157,6 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
         # Cycle past data occuring before the specified OC boundary point
         first_ocb = ocb.dtime[ocb.rec_ind] - dt.timedelta(seconds=max_tol)
         while dat_dtime[idat] < first_ocb:
-            idat += 1
 
             if idat >= dat_records:
                 logger.error("".join(["no input data close enough to the ",
@@ -188,12 +185,9 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
         else:
             # Make sure this is the OCB value closest to the input record
             last_sdiff = sdiff
-            last_iocb = ocb.rec_ind
             cycle_method(**cycle_kwargs)
 
             if ocb.rec_ind < ocb.records:
-                sdiff = (ocb.dtime[ocb.rec_ind]
-                         - dat_dtime[idat]).total_seconds()
 
                 while abs(sdiff) < abs(last_sdiff):
                     last_sdiff = sdiff
@@ -202,8 +196,6 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
                     if ocb.rec_ind < ocb.records:
                         sdiff = (ocb.dtime[ocb.rec_ind]
                                  - dat_dtime[idat]).total_seconds()
-
-            sdiff = last_sdiff
 
             # Set the output boundary index
             ocb.rec_ind = last_iocb
