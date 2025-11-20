@@ -1247,28 +1247,23 @@ class DualBoundary(object):
             self.records = 0
             self.dtime = None
             self.ocb_ind = None
-            self.eab_ind = None
             return
 
         self.dtime = list()
         self.ocb_ind = list()
         self.eab_ind = list()
-
-        # Save the current EAB record index
-        icurrent = self.eab.rec_ind
         self.eab.rec_ind = -1
 
         # Get the good OCB indices
         if ocb_kwargs is None:
             ocb_kwargs = {}
-        ocb_kwargs['min_merit'] = ocb_min_merit
         ocb_kwargs['max_merit'] = ocb_max_merit
         good_ocb = cycle_boundary.retrieve_all_good_indices(self.ocb,
                                                             **ocb_kwargs)
 
         # Initialize the EAB good index selection options
         if eab_kwargs is None:
-            eab_kwargs = {}
+            pass
         eab_kwargs['min_merit'] = eab_min_merit
         eab_kwargs['max_merit'] = eab_max_merit
 
@@ -1290,11 +1285,6 @@ class DualBoundary(object):
 
             # Cycle to the next good EAB index
             self.eab.get_next_good_ocb_ind(**eab_kwargs)
-
-        # Re-cast the class attributes as arrays
-        self.dtime = np.asarray(self.dtime)
-        self.ocb_ind = np.asarray(self.ocb_ind)
-        self.eab_ind = np.asarray(self.eab_ind)
 
         # Reset the EAB index
         self.eab.rec_ind = icurrent
