@@ -121,210 +121,6 @@ class OCBoundary(object):
 
     """
 
-    def __init__(self, filename="default", instrument='', hemisphere=1,
-                 boundary_lat=74.0, stime=None, etime=None, rfunc=None,
-                 rfunc_kwargs=None):
-        # Test the instrument input
-        if not hasattr(instrument, "lower"):
-            logger.error("OCB instrument must be a string [{:}]".format(
-                instrument))
-            self.filename = None
-            self.instrument = None
-        else:
-            self.instrument = instrument.lower()
-
-            # If a filename wanted and not provided, get one
-            if filename is None:
-                self.filename = None
-            elif not hasattr(filename, "lower"):
-                logger.warning("filename is not a string [{:}]".format(
-                    filename))
-                self.filename = None
-            elif filename.lower() == "default":
-                self.filename, self.instrument = get_default_file(
-                    stime, etime, hemisphere, self.instrument)
-            else:
-                self.filename = filename
-
-            # If a filename is available, make sure it is good
-            if self.filename is not None:
-                if not test_file(self.filename):
-                    # If the filename is bad, return an uninitialized object
-                    logger.warning("cannot open OCB file [{:s}]".format(
-                        self.filename))
-                    self.filename = None
-
-        # Test the hemisphere input
-        if hemisphere not in [1, -1]:
-            raise ValueError("hemisphere must be 1 (north) or -1 (south)")
-
-        # Set the default attribute values
-        self.hemisphere = hemisphere
-        self.records = 0
-        self.rec_ind = 0
-        self.dtime = None
-        self.phi_cent = None
-        self.r_cent = None
-        self.r = None
-        self.fom = None
-        self.rfunc = rfunc
-        self.rfunc_kwargs = rfunc_kwargs
-        self.min_fom = -np.inf
-        self.max_fom = np.inf
-
-        # Get the instrument defaults
-        hlines, ocb_cols, datetime_fmt = self.inst_defaults()
-
-        # Set the boundary latitude, if supplied
-        self.boundary_lat = 74.0 if boundary_lat is None else boundary_lat
-
-        # Ensure that the boundary is in the correct hemisphere
-        if np.sign(boundary_lat) != np.sign(hemisphere):
-            self.boundary_lat *= -1.0
-
-        # If possible, load the data.  Any boundary correction is applied here.
-        if self.filename is not None:
-            if len(ocb_cols) > 0:
-                self.load(hlines=hlines, ocb_cols=ocb_cols,
-                          datetime_fmt=datetime_fmt, stime=stime, etime=etime)
-            else:
-                self.load(stime=stime, etime=etime)
-
-        return
-
-    def __repr__(self):
-        """Provide an evaluatable representation of the OCBoundary object."""
-        class_name = repr(self.__class__).split("'")[1]
-
-        # Get the start and end times
-        stime = None if self.dtime is None else self.dtime[0]
-        etime = None if self.dtime is None else self.dtime[-1]
-
-        # Format the function representations
-        if self.rfunc is None:
-            repr_rfunc = repr(self.rfunc)
-        else:
-            rfuncs = [".".join([ff.__module__, ff.__name__])
-                      for ff in self.rfunc]
-
-            if len(set(rfuncs)) == 1:
-                repr_rfunc = rfuncs[0]
-            else:
-                repr_rfunc = 'numpy.array([{:s}], dtype=object)'.format(
-                    ', '.join(rfuncs))
-
-        # Format the function kwarg representations
-        if self.rfunc_kwargs is None:
-            repr_rfunc_kwargs = repr(self.rfunc_kwargs)
-        else:
-            rfuncs_kwargs = [repr(rkwarg) for rkwarg in self.rfunc_kwargs]
-
-            if len(set(rfuncs_kwargs)) == 1:
-                repr_rfunc_kwargs = rfuncs_kwargs[0]
-            else:
-                repr_rfunc_kwargs = 'numpy.array([{:s}], dtype=object)'.format(
-                    ', '.join(rfuncs_kwargs))
-
-        # Format the output
-        out = "".join([class_name, "(filename=", repr(self.filename),
-                       ", instrument=", repr(self.instrument),
-                       ", hemisphere={:d}, ".format(int(self.hemisphere)),
-                       "boundary_lat={:f}, stime=".format(self.boundary_lat),
-                       repr(stime), ", etime=", repr(etime), ", rfunc=",
-                       repr_rfunc, ", rfunc_kwargs=", repr_rfunc_kwargs, ")"])
-        return out
-
-    def __str__(self):
-        """Provide readable representation of the OCBoundary object."""
-
-        class_name = repr(self.__class__).split("'")[1].split(".")[-1]
-
-        if self.filename is None:
-            out = "No {:s} file specified\n".format(class_name)
-        else:
-            out = "{:s} file: {:s}\n".format(class_name, self.filename)
-            out = "{:s}Source instrument: ".format(out)
-            out = "{:s}{:s}\n".format(out, self.instrument.upper())
-            out = "{:s}Boundary reference latitude: ".format(out)
-            out = "{:s}{:.1f} degrees\n\n".format(out, self.boundary_lat)
-
-            if self.records == 0:
-                out = "{:s}No data loaded\n".format(out)
-            else:
-                out = "{:s}{:d} records from {:}".format(out, self.records,
-                                                         self.dtime[0])
-                out = "{:s} to {:}\n\n".format(out, self.dtime[-1])
-
-                if self.records == 1:
-                    irep = [0]
-                else:
-                    irep = np.unique(
-                        np.arange(0, self.records, 1)[[0, 1, -2, -1]])
-
-                head = "YYYY-MM-DD HH:MM:SS Phi_Centre R_Centre R"
-                out = "{:s}{:s}\n{:-<77s}\n".format(out, head, "")
-                for i in irep:
-                    out = "{:s}{:} {:.2f}".format(out, self.dtime[i],
-                                                  self.phi_cent[i])
-                    out = "{:s} {:.2f} {:.2f}\n".format(out, self.r_cent[i],
-                                                        self.r[i])
-
-                # Determine which scaling functions are used
-                if self.rfunc is not None:
-                    out = "{:s}\nUses scaling function(s):\n".format(out)
-                    fnames = list(set([".".join([ff.__module__, ff.__name__])
-                                       for ff in self.rfunc]))
-
-                    for ff in fnames:
-                        kw = list(set([self.rfunc_kwargs[i].__str__()
-                                       for i, rf in enumerate(self.rfunc)
-                                       if rf.__name__ == ff.split(".")[-1]]))
-
-                        for kk in kw:
-                            out = "{:s}{:s}(**{:s})\n".format(out, ff, kk)
-
-        return out
-
-    def inst_defaults(self):
-        """Get the instrument-specific OCB file loading information.
-
-        Returns
-        -------
-        hlines : int
-            Number of header lines
-        ocb_cols : str
-            String containing the names for each data column
-        datetime_fmt : str
-            String containing the datetime format
-
-        Notes
-        -----
-        Updates the min_fom attribute for AMPERE and DMSP-SSJ
-
-        """
-
-        if self.instrument == "image":
-            hlines = 0
-            ocb_cols = "year soy num_sectors phi_cent r_cent r a r_err fom"
-            datetime_fmt = ""
-            self.max_fom = 5.0  # From Chisham et al. (2022)
-        elif self.instrument == "ampere":
-            hlines = 0
-            ocb_cols = "date time r x y fom"
-            datetime_fmt = "%Y%m%d %H:%M"
-            self.min_fom = 0.15  # From Milan et al. (2015)
-        elif self.instrument == "dmsp-ssj":
-            hlines = 1
-            ocb_cols = "sc date time r x y fom x_1 y_1 x_2 y_2"
-            datetime_fmt = "%Y-%m-%d %H:%M:%S"
-            self.min_fom = 3.0  # From Burrell et al. (2019)
-        else:
-            hlines = 0
-            ocb_cols = ""
-            datetime_fmt = ""
-
-        return hlines, ocb_cols, datetime_fmt
-
     def load(self, hlines=0,
              ocb_cols="year soy num_sectors phi_cent r_cent r a r_err fom",
              datetime_fmt="", stime=None, etime=None):
@@ -449,191 +245,6 @@ class OCBoundary(object):
             setattr(self, nn, getattr(odata, nn)[itime])
 
         return
-
-    def get_next_good_ocb_ind(self, min_merit=None, max_merit=None, **kwargs):
-        """Cycle to the the next quality OCB record.
-
-        Parameters
-        ----------
-        min_merit : float or NoneType
-            Minimum value for the default figure of merit or None to not
-            apply a custom minimum (default=None)
-        max_merit : float or NoneTye
-            Maximum value for the default figure of merit or None to not apply
-            a custom maximum (default=None)
-        kwargs : dict
-            Dict with optional selection criteria.  The key should correspond
-            to a data attribute and the value must be a tuple with the first
-            value specifying 'max', 'min', 'maxeq', 'mineq', or 'equal' and the
-            second value specifying the value to use in the comparison.
-
-        Notes
-        -----
-        Updates self.rec_ind to the index of next good OCB record or a value
-        greater than self.records if there aren't any more good records
-        available after the starting point
-
-        AMPERE/DMSP-SSJ and new IMAGE FUV checks that:
-        - the Figure of Merit is greater than or equal to the specified minimum
-        (`min_fom`) or less than or equal to the specified maximum (`max_fom`)
-
-        """
-
-        # Check the custom kwargs
-        cust_keys = list(kwargs.keys())
-
-        for ckey in cust_keys:
-            if not hasattr(self, ckey):
-                logger.warning(
-                    "Removing unknown selection attribute {:}".format(ckey))
-                del kwargs[ckey]
-
-        # Adjust the FoM determination for custom inputs
-        if min_merit is None:
-            min_merit = self.min_fom
-
-        if max_merit is None:
-            max_merit = self.max_fom
-
-        # Incriment forward from previous boundary
-        self.rec_ind += 1
-
-        while self.rec_ind < self.records:
-            # Evaluate the current boundary for quality, using optional
-            # parameters
-            good = True
-
-            for ckey in kwargs.keys():
-                test_val = getattr(self, ckey)[self.rec_ind]
-                if kwargs[ckey][0] == "min" and test_val <= kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "mineq" and test_val < kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "equal" and test_val != kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "maxeq" and test_val > kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "max" and test_val >= kwargs[ckey][1]:
-                    good = False
-                    break
-
-            # Evaluate the current boundary for quality, using non-optional
-            # parameters
-            if good:
-                test_val = self.fom[self.rec_ind]
-                if test_val >= min_merit and test_val <= max_merit:
-                    return
-
-            # Cycle to next boundary
-            self.rec_ind += 1
-
-        return
-
-    def normal_coord(self, lat, lt, coords='magnetic', height=350.0,
-                     method='ALLOWTRACE'):
-        """Convert position(s) to normalised co-ordinates relative to the OCB.
-
-        Parameters
-        ----------
-        lat : float or array-like
-            Input latitude (degrees), must be geographic, geodetic, or AACGMV2
-        lt : float or array-like
-            Input local time (hours), must be solar or AACGMV2 magnetic
-        coords : str
-            Input coordiate system.  Accepts 'magnetic', 'geocentric', or
-            'geodetic' (default='magnetic')
-        height : float or array-like
-            Height (km) at which AACGMV2 coordinates will be calculated, if
-            geographic coordinates are provided (default=350.0)
-        method : str
-            String denoting which type(s) of conversion to perform, if
-            geographic coordinates are provided. Expects either 'TRACE' or
-            'ALLOWTRACE'. See AACGMV2 for details [2]_. (default='ALLOWTRACE')
-
-        Returns
-        -------
-        ocb_lat : float or array-like
-            Magnetic latitude relative to OCB (degrees)
-        ocb_mlt : float or array-like
-            Magnetic local time relative to OCB (hours)
-        r_corr : float or array-like
-            Radius correction to OCB (degrees)
-
-        Notes
-        -----
-        Approximation - Conversion assumes a planar surface
-
-        See Also
-        --------
-        aacgmv2
-
-        """
-
-        # Cast input as arrays
-        lat = np.asarray(lat)
-        lt = np.asarray(lt)
-        height = np.asarray(height)
-
-        # Initialize output
-        out_shape = max([lat.shape, lt.shape, height.shape])
-        ocb_lat = np.full(shape=out_shape, fill_value=np.nan)
-        ocb_mlt = np.full(shape=out_shape, fill_value=np.nan)
-        r_corr = np.full(shape=out_shape, fill_value=np.nan)
-
-        # Test the OCB record index
-        if self.rec_ind < 0 or self.rec_ind >= self.records:
-            return ocb_lat, ocb_mlt, r_corr
-
-        # If needed, convert from geographic to magnetic coordinates
-        if coords.lower().find('mag') < 0:
-            # Convert from lt to longitude
-            lon = ocb_time.slt2glon(lt, self.dtime[self.rec_ind])
-
-            # If geocentric coordinates are specified, add this info to the
-            # method flag
-            if coords.lower() == 'geocentric':
-                method = "|".join([method, coords.upper()])
-            aacgm_lat, _, aacgm_mlt = aacgmv2.get_aacgm_coord_arr(
-                lat, lon, height, self.dtime[self.rec_ind], method)
-        else:
-            aacgm_lat = lat
-            aacgm_mlt = lt
-
-        # Ensure the correct hemisphere is loaded for this data
-        if np.any(np.sign(aacgm_lat) != self.hemisphere):
-            if np.all(np.sign(aacgm_lat) != self.hemisphere):
-                return ocb_lat, ocb_mlt, r_corr
-            aacgm_lat[np.sign(aacgm_lat) != self.hemisphere] = np.nan
-
-        # Calculate the center of the OCB
-        phi_cent_rad = np.radians(self.phi_cent[self.rec_ind])
-        xc = self.r_cent[self.rec_ind] * np.cos(phi_cent_rad)
-        yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
-
-        # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
-        xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
-        yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
-
-        # Get the distance between the OCB pole and the point location.  This
-        # distance is then scaled by r, the OCB radius.  For non-circular
-        # boundaries, r is a function of MLT
-        r_corr = self.rfunc[self.rec_ind](aacgm_mlt,
-                                          **self.rfunc_kwargs[self.rec_ind])
-        scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
-                                                    + r_corr)
-        xn = (xp - xc) * scalen
-        yn = (yp - yc) * scalen
-
-        ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
-        ocb_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yn, xn)))
-        ocb_mlt = ocb_time.fix_range(ocb_mlt, 0.0, 24.0)
-
-        return ocb_lat, ocb_mlt, r_corr
 
     def revert_coord(self, ocb_lat, ocb_mlt, r_corr=0.0, coords='magnetic',
                      height=350.0, method='ALLOWTRACE'):
@@ -848,6 +459,160 @@ class OCBoundary(object):
 
         return
 
+    def __init__(self, filename="default", instrument='', hemisphere=1,
+                 boundary_lat=74.0, stime=None, etime=None, rfunc=None,
+                 rfunc_kwargs=None):
+        # Test the instrument input
+        if not hasattr(instrument, "lower"):
+            logger.error("OCB instrument must be a string [{:}]".format(
+                instrument))
+            self.filename = None
+            self.instrument = None
+        else:
+            self.instrument = instrument.lower()
+
+            # If a filename wanted and not provided, get one
+            if filename is None:
+                self.filename = None
+            elif not hasattr(filename, "lower"):
+                logger.warning("filename is not a string [{:}]".format(
+                    filename))
+                self.filename = None
+            elif filename.lower() == "default":
+                self.filename, self.instrument = get_default_file(
+                    stime, etime, hemisphere, self.instrument)
+            else:
+                self.filename = filename
+
+            # If a filename is available, make sure it is good
+            if self.filename is not None:
+                if not test_file(self.filename):
+                    # If the filename is bad, return an uninitialized object
+                    logger.warning("cannot open OCB file [{:s}]".format(
+                        self.filename))
+                    self.filename = None
+
+        # Test the hemisphere input
+        if hemisphere not in [1, -1]:
+            raise ValueError("hemisphere must be 1 (north) or -1 (south)")
+
+        # Set the default attribute values
+        self.hemisphere = hemisphere
+        self.records = 0
+        self.rec_ind = 0
+        self.dtime = None
+        self.phi_cent = None
+        self.r_cent = None
+        self.r = None
+        self.fom = None
+        self.rfunc = rfunc
+        self.rfunc_kwargs = rfunc_kwargs
+        self.min_fom = -np.inf
+        self.max_fom = np.inf
+
+        # Get the instrument defaults
+        hlines, ocb_cols, datetime_fmt = self.inst_defaults()
+
+        # Set the boundary latitude, if supplied
+        self.boundary_lat = 74.0 if boundary_lat is None else boundary_lat
+
+        # Ensure that the boundary is in the correct hemisphere
+        if np.sign(boundary_lat) != np.sign(hemisphere):
+            self.boundary_lat *= -1.0
+
+        # If possible, load the data.  Any boundary correction is applied here.
+        if self.filename is not None:
+            if len(ocb_cols) > 0:
+                self.load(hlines=hlines, ocb_cols=ocb_cols,
+                          datetime_fmt=datetime_fmt, stime=stime, etime=etime)
+            else:
+                self.load(stime=stime, etime=etime)
+
+        return
+
+    def get_next_good_ocb_ind(self, min_merit=None, max_merit=None, **kwargs):
+        """Cycle to the the next quality OCB record.
+
+        Parameters
+        ----------
+        min_merit : float or NoneType
+            Minimum value for the default figure of merit or None to not
+            apply a custom minimum (default=None)
+        max_merit : float or NoneTye
+            Maximum value for the default figure of merit or None to not apply
+            a custom maximum (default=None)
+        kwargs : dict
+            Dict with optional selection criteria.  The key should correspond
+            to a data attribute and the value must be a tuple with the first
+            value specifying 'max', 'min', 'maxeq', 'mineq', or 'equal' and the
+            second value specifying the value to use in the comparison.
+
+        Notes
+        -----
+        Updates self.rec_ind to the index of next good OCB record or a value
+        greater than self.records if there aren't any more good records
+        available after the starting point
+
+        AMPERE/DMSP-SSJ and new IMAGE FUV checks that:
+        - the Figure of Merit is greater than or equal to the specified minimum
+        (`min_fom`) or less than or equal to the specified maximum (`max_fom`)
+
+        """
+
+        # Check the custom kwargs
+        cust_keys = list(kwargs.keys())
+
+        for ckey in cust_keys:
+            if not hasattr(self, ckey):
+                logger.warning(
+                    "Removing unknown selection attribute {:}".format(ckey))
+                del kwargs[ckey]
+
+        # Adjust the FoM determination for custom inputs
+        if min_merit is None:
+            min_merit = self.min_fom
+
+        if max_merit is None:
+            max_merit = self.max_fom
+
+        # Incriment forward from previous boundary
+        self.rec_ind += 1
+
+        while self.rec_ind < self.records:
+            # Evaluate the current boundary for quality, using optional
+            # parameters
+            good = True
+
+            for ckey in kwargs.keys():
+                test_val = getattr(self, ckey)[self.rec_ind]
+                if kwargs[ckey][0] == "min" and test_val <= kwargs[ckey][1]:
+                    good = False
+                    break
+                elif kwargs[ckey][0] == "mineq" and test_val < kwargs[ckey][1]:
+                    good = False
+                    break
+                elif kwargs[ckey][0] == "equal" and test_val != kwargs[ckey][1]:
+                    good = False
+                    break
+                elif kwargs[ckey][0] == "maxeq" and test_val > kwargs[ckey][1]:
+                    good = False
+                    break
+                elif kwargs[ckey][0] == "max" and test_val >= kwargs[ckey][1]:
+                    good = False
+                    break
+
+            # Evaluate the current boundary for quality, using non-optional
+            # parameters
+            if good:
+                test_val = self.fom[self.rec_ind]
+                if test_val >= min_merit and test_val <= max_merit:
+                    return
+
+            # Cycle to next boundary
+            self.rec_ind += 1
+
+        return
+
     def _set_default_rfunc(self):
         """Set the default instrument OCB boundary function.
 
@@ -868,6 +633,241 @@ class OCBoundary(object):
             raise ValueError("unknown instrument: {:}".format(self.instrument))
 
         return
+
+    def __repr__(self):
+        """Provide an evaluatable representation of the OCBoundary object."""
+        class_name = repr(self.__class__).split("'")[1]
+
+        # Get the start and end times
+        stime = None if self.dtime is None else self.dtime[0]
+        etime = None if self.dtime is None else self.dtime[-1]
+
+        # Format the function representations
+        if self.rfunc is None:
+            repr_rfunc = repr(self.rfunc)
+        else:
+            rfuncs = [".".join([ff.__module__, ff.__name__])
+                      for ff in self.rfunc]
+
+            if len(set(rfuncs)) == 1:
+                repr_rfunc = rfuncs[0]
+            else:
+                repr_rfunc = 'numpy.array([{:s}], dtype=object)'.format(
+                    ', '.join(rfuncs))
+
+        # Format the function kwarg representations
+        if self.rfunc_kwargs is None:
+            repr_rfunc_kwargs = repr(self.rfunc_kwargs)
+        else:
+            rfuncs_kwargs = [repr(rkwarg) for rkwarg in self.rfunc_kwargs]
+
+            if len(set(rfuncs_kwargs)) == 1:
+                repr_rfunc_kwargs = rfuncs_kwargs[0]
+            else:
+                repr_rfunc_kwargs = 'numpy.array([{:s}], dtype=object)'.format(
+                    ', '.join(rfuncs_kwargs))
+
+        # Format the output
+        out = "".join([class_name, "(filename=", repr(self.filename),
+                       ", instrument=", repr(self.instrument),
+                       ", hemisphere={:d}, ".format(int(self.hemisphere)),
+                       "boundary_lat={:f}, stime=".format(self.boundary_lat),
+                       repr(stime), ", etime=", repr(etime), ", rfunc=",
+                       repr_rfunc, ", rfunc_kwargs=", repr_rfunc_kwargs, ")"])
+        return out
+
+    def inst_defaults(self):
+        """Get the instrument-specific OCB file loading information.
+
+        Returns
+        -------
+        hlines : int
+            Number of header lines
+        ocb_cols : str
+            String containing the names for each data column
+        datetime_fmt : str
+            String containing the datetime format
+
+        Notes
+        -----
+        Updates the min_fom attribute for AMPERE and DMSP-SSJ
+
+        """
+
+        if self.instrument == "image":
+            hlines = 0
+            ocb_cols = "year soy num_sectors phi_cent r_cent r a r_err fom"
+            datetime_fmt = ""
+            self.max_fom = 5.0  # From Chisham et al. (2022)
+        elif self.instrument == "ampere":
+            hlines = 0
+            ocb_cols = "date time r x y fom"
+            datetime_fmt = "%Y%m%d %H:%M"
+            self.min_fom = 0.15  # From Milan et al. (2015)
+        elif self.instrument == "dmsp-ssj":
+            hlines = 1
+            ocb_cols = "sc date time r x y fom x_1 y_1 x_2 y_2"
+            datetime_fmt = "%Y-%m-%d %H:%M:%S"
+            self.min_fom = 3.0  # From Burrell et al. (2019)
+        else:
+            hlines = 0
+            ocb_cols = ""
+            datetime_fmt = ""
+
+        return hlines, ocb_cols, datetime_fmt
+
+    def __str__(self):
+        """Provide readable representation of the OCBoundary object."""
+
+        class_name = repr(self.__class__).split("'")[1].split(".")[-1]
+
+        if self.filename is None:
+            out = "No {:s} file specified\n".format(class_name)
+        else:
+            out = "{:s} file: {:s}\n".format(class_name, self.filename)
+            out = "{:s}Source instrument: ".format(out)
+            out = "{:s}{:s}\n".format(out, self.instrument.upper())
+            out = "{:s}Boundary reference latitude: ".format(out)
+            out = "{:s}{:.1f} degrees\n\n".format(out, self.boundary_lat)
+
+            if self.records == 0:
+                out = "{:s}No data loaded\n".format(out)
+            else:
+                out = "{:s}{:d} records from {:}".format(out, self.records,
+                                                         self.dtime[0])
+                out = "{:s} to {:}\n\n".format(out, self.dtime[-1])
+
+                if self.records == 1:
+                    irep = [0]
+                else:
+                    irep = np.unique(
+                        np.arange(0, self.records, 1)[[0, 1, -2, -1]])
+
+                head = "YYYY-MM-DD HH:MM:SS Phi_Centre R_Centre R"
+                out = "{:s}{:s}\n{:-<77s}\n".format(out, head, "")
+                for i in irep:
+                    out = "{:s}{:} {:.2f}".format(out, self.dtime[i],
+                                                  self.phi_cent[i])
+                    out = "{:s} {:.2f} {:.2f}\n".format(out, self.r_cent[i],
+                                                        self.r[i])
+
+                # Determine which scaling functions are used
+                if self.rfunc is not None:
+                    out = "{:s}\nUses scaling function(s):\n".format(out)
+                    fnames = list(set([".".join([ff.__module__, ff.__name__])
+                                       for ff in self.rfunc]))
+
+                    for ff in fnames:
+                        kw = list(set([self.rfunc_kwargs[i].__str__()
+                                       for i, rf in enumerate(self.rfunc)
+                                       if rf.__name__ == ff.split(".")[-1]]))
+
+                        for kk in kw:
+                            out = "{:s}{:s}(**{:s})\n".format(out, ff, kk)
+
+        return out
+
+    def normal_coord(self, lat, lt, coords='magnetic', height=350.0,
+                     method='ALLOWTRACE'):
+        """Convert position(s) to normalised co-ordinates relative to the OCB.
+
+        Parameters
+        ----------
+        lat : float or array-like
+            Input latitude (degrees), must be geographic, geodetic, or AACGMV2
+        lt : float or array-like
+            Input local time (hours), must be solar or AACGMV2 magnetic
+        coords : str
+            Input coordiate system.  Accepts 'magnetic', 'geocentric', or
+            'geodetic' (default='magnetic')
+        height : float or array-like
+            Height (km) at which AACGMV2 coordinates will be calculated, if
+            geographic coordinates are provided (default=350.0)
+        method : str
+            String denoting which type(s) of conversion to perform, if
+            geographic coordinates are provided. Expects either 'TRACE' or
+            'ALLOWTRACE'. See AACGMV2 for details [2]_. (default='ALLOWTRACE')
+
+        Returns
+        -------
+        ocb_lat : float or array-like
+            Magnetic latitude relative to OCB (degrees)
+        ocb_mlt : float or array-like
+            Magnetic local time relative to OCB (hours)
+        r_corr : float or array-like
+            Radius correction to OCB (degrees)
+
+        Notes
+        -----
+        Approximation - Conversion assumes a planar surface
+
+        See Also
+        --------
+        aacgmv2
+
+        """
+
+        # Cast input as arrays
+        lat = np.asarray(lat)
+        lt = np.asarray(lt)
+        height = np.asarray(height)
+
+        # Initialize output
+        out_shape = max([lat.shape, lt.shape, height.shape])
+        ocb_lat = np.full(shape=out_shape, fill_value=np.nan)
+        ocb_mlt = np.full(shape=out_shape, fill_value=np.nan)
+        r_corr = np.full(shape=out_shape, fill_value=np.nan)
+
+        # Test the OCB record index
+        if self.rec_ind < 0 or self.rec_ind >= self.records:
+            return ocb_lat, ocb_mlt, r_corr
+
+        # If needed, convert from geographic to magnetic coordinates
+        if coords.lower().find('mag') < 0:
+            # Convert from lt to longitude
+            lon = ocb_time.slt2glon(lt, self.dtime[self.rec_ind])
+
+            # If geocentric coordinates are specified, add this info to the
+            # method flag
+            if coords.lower() == 'geocentric':
+                method = "|".join([method, coords.upper()])
+            aacgm_lat, _, aacgm_mlt = aacgmv2.get_aacgm_coord_arr(
+                lat, lon, height, self.dtime[self.rec_ind], method)
+        else:
+            aacgm_lat = lat
+            aacgm_mlt = lt
+
+        # Ensure the correct hemisphere is loaded for this data
+        if np.any(np.sign(aacgm_lat) != self.hemisphere):
+            if np.all(np.sign(aacgm_lat) != self.hemisphere):
+                return ocb_lat, ocb_mlt, r_corr
+            aacgm_lat[np.sign(aacgm_lat) != self.hemisphere] = np.nan
+
+        # Calculate the center of the OCB
+        phi_cent_rad = np.radians(self.phi_cent[self.rec_ind])
+        xc = self.r_cent[self.rec_ind] * np.cos(phi_cent_rad)
+        yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
+
+        # Calculate the desired point location relative to the AACGM pole
+        scalep = 90.0 - self.hemisphere * aacgm_lat
+        xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
+        yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
+
+        # Get the distance between the OCB pole and the point location.  This
+        # distance is then scaled by r, the OCB radius.  For non-circular
+        # boundaries, r is a function of MLT
+        r_corr = self.rfunc[self.rec_ind](aacgm_mlt,
+                                          **self.rfunc_kwargs[self.rec_ind])
+        scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
+                                                    + r_corr)
+        xn = (xp - xc) * scalen
+        yn = (yp - yc) * scalen
+
+        ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
+        ocb_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yn, xn)))
+        ocb_mlt = ocb_time.fix_range(ocb_mlt, 0.0, 24.0)
+
+        return ocb_lat, ocb_mlt, r_corr
 
 
 class EABoundary(OCBoundary):
