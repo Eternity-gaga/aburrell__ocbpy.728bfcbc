@@ -82,27 +82,6 @@ def get_boundary_files(bound='ocb'):
 
     # Add the boundary files to the output dictionary
     boundary_files = dict()
-    for bfile in file_list:
-        if(os.path.isfile(os.path.join(boundary_dir, bfile))
-           and bfile.find(".py") < 0 and bfile.find("README") < 0
-           and bfile[-3:].lower() == bound.lower()):
-            file_info = bfile.lower()[:-4].split("_")
-            boundary_files[bfile] = {"instrument": file_info[0],
-                                     "hemisphere": hemi[file_info[1]]}
-
-            if file_info[0] in stime.keys():
-                boundary_files[bfile]["stime"] = stime[file_info[0]]
-                boundary_files[bfile]["etime"] = etime[file_info[0]]
-            else:
-                try:
-                    boundary_files[bfile]["stime"] = dt.datetime.strptime(
-                        file_info[2], '%Y%m%d')
-                    boundary_files[bfile]["etime"] = dt.datetime.strptime(
-                        file_info[3], '%Y%m%d')
-                except ValueError as verr:
-                    err = 'Unknown boundary file present: [{:s}]\n{:}'.format(
-                        bfile, verr)
-                    ocbpy.logger.warning(err)
 
     return boundary_files
 
@@ -158,7 +137,7 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
     if len(instrument) == 0:
         inst = list(itertools.chain.from_iterable(long_to_short.values()))
     elif instrument in long_to_short.keys():
-        inst = long_to_short[instrument]
+        pass
     else:
         inst = [instrument]
 
@@ -178,24 +157,15 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
     short_to_long = {"amp": "ampere", "si12": "image", "si13": "image",
                      "wic": "image"}
     if len(good_files) == 0:
-        estr = "".join(["no boundary file available for ", ", ".join(inst),
-                        " northern" if hemisphere == 1 else " southern",
-                        " hemisphere, {:} to {:}".format(stime, etime)])
         ocbpy.logger.info(estr)
-
-        default_file = None
     elif len(good_files) == 1:
-        default_file = os.path.join(boundary_dir, good_files[0])
         if boundary_files[good_files[0]]['instrument'] in short_to_long.keys():
-            instrument = short_to_long[boundary_files[good_files[0]][
-                'instrument']]
+            pass
         else:
             instrument = boundary_files[good_files[0]]['instrument']
     else:
         # Rate files by instrument
         default_inst = ['image', 'amp', 'si13', 'si12', 'wic', 'dmsp-ssj']
-        ordered_files = {default_inst.index(boundary_files[bb]['instrument']):
-                         bb for bb in good_files}
         bfile = ordered_files[min(ordered_files.keys())]
         default_file = os.path.join(boundary_dir, bfile)
         if boundary_files[bfile]['instrument'] in short_to_long.keys():
