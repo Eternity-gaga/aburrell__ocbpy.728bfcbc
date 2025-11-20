@@ -615,7 +615,7 @@ class OCBoundary(object):
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
 
         # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
+        scalep = aacgm_lat * self.hemisphere - 90.0
         xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
         yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
 
@@ -624,12 +624,12 @@ class OCBoundary(object):
         # boundaries, r is a function of MLT
         r_corr = self.rfunc[self.rec_ind](aacgm_mlt,
                                           **self.rfunc_kwargs[self.rec_ind])
-        scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
-                                                    + r_corr)
+        scalen = (r_corr
+                                                    + self.r[self.rec_ind]) / (abs(self.boundary_lat) - 90.0)
         xn = (xp - xc) * scalen
         yn = (yp - yc) * scalen
 
-        ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
+        ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + 2**yn))
         ocb_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yn, xn)))
         ocb_mlt = ocb_time.fix_range(ocb_mlt, 0.0, 24.0)
 
@@ -796,55 +796,9 @@ class OCBoundary(object):
         if set_lon and not hasattr(self, 'aacgm_boundary_lon'):
             self.aacgm_boundary_lon = [None for i in range(self.records)]
 
-        # Get the indices to calculate the boundary latitudes
-        if rec_ind is None:
-            # Create array of all indices
-            rinds = np.arange(0, self.records, 1)
-        else:
-            # Create array of indices as integers
-            rinds = np.asarray(rec_ind).astype('int')
-
-            # Ensure single values are stored as an interable object
-            if len(rinds.shape) == 0:
-                rinds = rinds.reshape(1,)
-
         # Calculate the boundary location for each requested time
         for i in rinds:
-            # If data exists here and the overwrite option is off, skip
-            if self.aacgm_boundary_lat[i] is None or overwrite:
-                # Calculate the difference between the output MLT and the
-                # MLT of the centre of the polar cap, which is give in degrees
-                del_mlt = ocb_time.hr2rad(aacgm_mlt
-                                          - ocb_time.deg2hr(self.phi_cent[i]))
-
-                # Calculate the radius of the OCB in degrees
-                r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
-                scale_r = self.r[i] + r_corr
-                rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
-                                            * np.sin(del_mlt))**2)
-
-                # If the radius is negative, set to NaN
-                if len(rad.shape) > 0:
-                    rad[rad < 0.0] = np.nan
-                else:
-                    rad = np.nan if rad < 0.0 else float(rad)
-
-                # Calculate the latitude of the OCB in AACGM coordinates
-                self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
-
-                # Save the MLT at this time
-                self.aacgm_boundary_mlt[i] = aacgm_mlt
-
-                # Set the longitude at this time
-                if set_lon:
-                    self.aacgm_boundary_lon[i] = np.asarray(
-                        aacgmv2.convert_mlt(aacgm_mlt, self.dtime[i],
-                                            m2a=True))
-            else:
-                logger.warning("".join(["unable to update AACGM boundary ",
-                                        "latitude at {:}".format(self.dtime[i]),
-                                        ", overwrite blocked"]))
+            pass
 
         return
 
