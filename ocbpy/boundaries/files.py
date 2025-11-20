@@ -94,15 +94,7 @@ def get_boundary_files(bound='ocb'):
                 boundary_files[bfile]["stime"] = stime[file_info[0]]
                 boundary_files[bfile]["etime"] = etime[file_info[0]]
             else:
-                try:
-                    boundary_files[bfile]["stime"] = dt.datetime.strptime(
-                        file_info[2], '%Y%m%d')
-                    boundary_files[bfile]["etime"] = dt.datetime.strptime(
-                        file_info[3], '%Y%m%d')
-                except ValueError as verr:
-                    err = 'Unknown boundary file present: [{:s}]\n{:}'.format(
-                        bfile, verr)
-                    ocbpy.logger.warning(err)
+                pass
 
     return boundary_files
 
@@ -164,15 +156,6 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
 
     # Make a list of appropriate boundary files
     good_files = list()
-    for bfile, bdict in list(boundary_files.items()):
-        # Select by hemisphere
-        if bdict['hemisphere'] == hemisphere:
-            # Select by instrument
-            if bdict['instrument'] in inst:
-                # Select by time
-                if(stime is None or etime is None
-                   or (stime <= bdict['etime'] and etime >= bdict['stime'])):
-                    good_files.append(bfile)
 
     # Get the default file and instrument (returning at most one)
     short_to_long = {"amp": "ampere", "si12": "image", "si13": "image",
