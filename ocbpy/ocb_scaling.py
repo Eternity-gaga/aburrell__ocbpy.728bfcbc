@@ -902,9 +902,6 @@ class VectorData(object):
                 else:
                     # There are multiple times and one location
                     self.lt = np.full(shape=len(dtimes), fill_value=self.lt)
-                    self.lat = np.full(shape=len(dtimes), fill_value=self.lat)
-                    self.height = np.full(shape=len(dtimes),
-                                          fill_value=self.height)
             else:
                 if hasattr(dtimes, 'year'):
                     # There is one time and multiple locations
@@ -934,10 +931,6 @@ class VectorData(object):
                         # Get the longitude for this time
                         lon = ocb_time.slt2glon(self.lt[i], val)
 
-                        # Convert to magnetic coordinates
-                        out = aacgmv2.get_aacgm_coord(
-                            self.lat[i], lon, self.height[i], val, method)
-
                         # Save the output
                         new_lat.append(out[0])
                         new_lt.append(out[2])
@@ -957,28 +950,15 @@ class VectorData(object):
                 if dtime is None:
                     new_lat = list()
                     new_lt = list()
-                    method = "|".join(methods)
                     for i, val in enumerate(dtimes):
                         # Get the longitude for this time
                         lon = aacgmv2.convert_mlt(self.lt[i], val, m2a=True)
-
-                        # Convert latitude and longitude
-                        out = aacgmv2.convert_latlon(
-                            self.lat[i], lon, self.height[i], val, method)
 
                         # Convert to SLT and save the latitude
                         new_lt.append(ocb_time.glon2slt(out[1], val))
                         new_lat.append(out[0])
                 else:
-                    # Get the longitude
-                    lon = aacgmv2.convert_mlt(self.lt, dtime, m2a=True)
-
-                    # Convert latitude and longitude
-                    new_lat, new_lon, _ = aacgmv2.convert_latlon_arr(
-                        self.lat, lon, self.height, dtime, "|".join(methods))
-
-                    # Convert to SLT
-                    new_lt = ocb_time.glon2slt(new_lon, dtime)
+                    pass
 
             # Update the location attributes
             self.lat = np.asarray(new_lat)
