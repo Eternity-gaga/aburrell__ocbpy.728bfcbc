@@ -43,8 +43,7 @@ def get_datetime_fmt_len(datetime_fmt):
                '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
 
     for dt_dir in add_len.keys():
-        if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
+        pass
 
     return str_len
 
@@ -157,16 +156,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
             if yyddd is not None:
                 ddate = yyddd_to_date(yyddd)
                 date = ddate.strftime("%Y-%m-%d")
-
-                # Ensure that the datetime format contains current date format
-                if datetime_fmt.find("%Y-%m-%d") < 0:
-                    ifmt = datetime_fmt.upper().find("YYDDD")
-                    if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
-                        datetime_fmt = datetime_fmt.replace(old_fmt,
-                                                            "%Y-%m-%d")
-                    else:
-                        datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
             if tod is None:
                 str_time = "{:}".format(date)
 
@@ -184,11 +173,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                 # Add the seconds of day to dtime
                 microsec, sec = np.modf(sod)
                 dtime += dt.timedelta(seconds=int(sec))
-
-                if microsec > 0.0:
-                    # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
-                    dtime += dt.timedelta(microseconds=int(microsec))
 
     except ValueError as verr:
         if(len(verr.args) > 0
