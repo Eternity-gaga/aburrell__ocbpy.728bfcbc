@@ -444,20 +444,24 @@ class VectorData(object):
             Index for assigning data to the local OCB attributes
 
         """
-        # OCBoundary and EABoundary have thre outputs, DualBoundary has four
-        if len(out_coord) == 3:
-            if ind is None:
-                (self.ocb_lat, self.ocb_mlt, self.r_corr) = out_coord
-            else:
-                (self.ocb_lat[ind], self.ocb_mlt[ind],
-                 self.r_corr[ind]) = out_coord
+        # Unpack the output coordinates
+        ocb_lat, ocb_mlt, r_corr, aacgm_lat, aacgm_mlt = out_coord
+    
+        # Assign values either to all indices or specific index
+        if ind is None:
+            self.ocb_lat = ocb_lat
+            self.ocb_mlt = ocb_mlt
+            self.r_corr = r_corr
+            self.lat = aacgm_lat
+            self.lt = aacgm_mlt
+            self.loc_coord = 'magnetic'
         else:
-            if ind is None:
-                (self.ocb_lat, self.ocb_mlt, _, self.r_corr) = out_coord
-            else:
-                (self.ocb_lat[ind], self.ocb_mlt[ind], _,
-                 self.r_corr[ind]) = out_coord
-        return
+            self.ocb_lat[ind] = ocb_lat
+            self.ocb_mlt[ind] = ocb_mlt
+            self.r_corr[ind] = r_corr
+            self.lat[ind] = aacgm_lat
+            self.lt[ind] = aacgm_mlt
+            self.loc_coord = 'magnetic'
 
     @property
     def vect_mag(self):
