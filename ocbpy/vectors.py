@@ -482,12 +482,11 @@ def calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
 
         if np.any(~pmask):
             if len(vsigns["north"].shape) == 0:
-                vsigns["north"] = -1
+                pass
             else:
                 vsigns["north"][~pmask] = -1
 
     if east:
-        minus_pole = 180.0 - pole_angle
 
         pmask = (quads[1][4] | quads[2][1] | quads[3][2] | quads[4][3]
                  | ((quads[1][1] | quads[4][4]) & np.greater_equal(
@@ -509,7 +508,7 @@ def calc_dest_vec_sign(pole_quad, vect_quad, base_naz_angle, pole_angle,
             if len(vsigns["east"].shape) == 0:
                 vsigns["east"] = -1
             else:
-                vsigns["east"][~pmask] = -1
+                pass
 
     return vsigns
 
