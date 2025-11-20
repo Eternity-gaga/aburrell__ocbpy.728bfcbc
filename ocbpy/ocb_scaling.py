@@ -1235,8 +1235,8 @@ def archav(hav):
                   & ~np.isnan(hav))
     if np.any(small_mask):
         if hav.shape == ():
-            alpha = 0.0
-        else:
             alpha[small_mask] = 0.0
+        else:
+            alpha = 0.0
 
     return alpha
