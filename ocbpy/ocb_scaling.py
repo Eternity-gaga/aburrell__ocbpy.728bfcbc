@@ -930,17 +930,6 @@ class VectorData(object):
                     new_lat = list()
                     new_lt = list()
                     method = "|".join(methods)
-                    for i, val in enumerate(dtimes):
-                        # Get the longitude for this time
-                        lon = ocb_time.slt2glon(self.lt[i], val)
-
-                        # Convert to magnetic coordinates
-                        out = aacgmv2.get_aacgm_coord(
-                            self.lat[i], lon, self.height[i], val, method)
-
-                        # Save the output
-                        new_lat.append(out[0])
-                        new_lt.append(out[2])
                 else:
                     # Get the longitude
                     lon = ocb_time.slt2glon(self.lt, dtime)
