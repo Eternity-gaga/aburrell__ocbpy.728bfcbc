@@ -252,19 +252,12 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     (e.g., -180 to 360) are allowed.
 
     """
-
     lt = np.asarray(lt)
-    lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
-
-    # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
-        min_deg = max_deg - 360.0
-        ocbpy.logger.warning(
-            "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
-                min_deg, max_deg))
-
-    lon = fix_range(lon, min_deg, max_deg, 360)
-
+    lon = lt * 15.0  # 360 deg/24 hr = 15 deg/hr
+    
+    # Ensure the longitude range is realistic
+    lon = fix_range(lon, min_deg, max_deg, 360.0)
+    
     return lon
 
 
@@ -434,16 +427,14 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Fix the values, allowing for deviations that are multiples of the
     # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals)) & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] -= val_range
         ibad = (np.greater_equal(fixed_vals, max_val,
                                  where=~np.isnan(fixed_vals))
                 & ~np.isnan(fixed_vals))
 
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals)) | ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
         ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
