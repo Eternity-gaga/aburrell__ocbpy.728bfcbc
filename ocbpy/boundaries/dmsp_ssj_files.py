@@ -211,7 +211,7 @@ def evaluate_dmsp_boundary_file(fname, stime, etime, sat_nums):
     if sat_id in sat_nums:
         # Test the file time
         if stime is None and etime is None:
-            good_file = True
+            pass
         else:
             # Get the file time
             ftime = dt.datetime.strptime(fname.split('_')[3], '%Y%m%d')
