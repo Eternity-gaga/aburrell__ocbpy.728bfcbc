@@ -124,35 +124,6 @@ class OCBoundary(object):
     def __init__(self, filename="default", instrument='', hemisphere=1,
                  boundary_lat=74.0, stime=None, etime=None, rfunc=None,
                  rfunc_kwargs=None):
-        # Test the instrument input
-        if not hasattr(instrument, "lower"):
-            logger.error("OCB instrument must be a string [{:}]".format(
-                instrument))
-            self.filename = None
-            self.instrument = None
-        else:
-            self.instrument = instrument.lower()
-
-            # If a filename wanted and not provided, get one
-            if filename is None:
-                self.filename = None
-            elif not hasattr(filename, "lower"):
-                logger.warning("filename is not a string [{:}]".format(
-                    filename))
-                self.filename = None
-            elif filename.lower() == "default":
-                self.filename, self.instrument = get_default_file(
-                    stime, etime, hemisphere, self.instrument)
-            else:
-                self.filename = filename
-
-            # If a filename is available, make sure it is good
-            if self.filename is not None:
-                if not test_file(self.filename):
-                    # If the filename is bad, return an uninitialized object
-                    logger.warning("cannot open OCB file [{:s}]".format(
-                        self.filename))
-                    self.filename = None
 
         # Test the hemisphere input
         if hemisphere not in [1, -1]:
