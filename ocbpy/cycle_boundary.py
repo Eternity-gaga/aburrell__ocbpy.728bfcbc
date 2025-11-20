@@ -66,7 +66,7 @@ def retrieve_all_good_indices(ocb, min_merit=None, max_merit=None, **kwargs):
 
 
 def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
-                   max_merit=None, **kwargs):
+    max_merit=None, **kwargs):
     """Match data records with OCB records.
 
     Parameters
@@ -108,117 +108,55 @@ def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
     all of the boundaries have been searched.
 
     """
-
-    # Initalise the data record limit
-    dat_records = len(dat_dtime)
-
-    # Ensure that the indices are good
-    if idat >= dat_records:
-        return idat
-    if ocb.rec_ind >= ocb.records:
-        return idat
-
-    # Get the boundary class cycle method
-    if hasattr(ocb, "get_next_good_ocb_ind"):
-        cycle_method = getattr(ocb, "get_next_good_ocb_ind")
-        cycle_kwargs = dict(kwargs)
-        cycle_kwargs["min_merit"] = min_merit
-        cycle_kwargs["max_merit"] = max_merit
-    elif hasattr(ocb, "get_next_good_ind"):
-        cycle_method = getattr(ocb, "get_next_good_ind")
-        cycle_kwargs = {}
-
-        # If the selection method differs from the default, re-select the
-        # good indices
-        if(min_merit is not None or max_merit is not None
-           or len(kwargs.keys()) > 0):
-            logger.info("updating DualBoundary good index pairs")
-            ocb.set_good_ind(ocb_min_merit=min_merit, ocb_max_merit=max_merit,
-                             ocb_kwargs=kwargs, eab_min_merit=min_merit,
-                             eab_max_merit=max_merit, eab_kwargs=kwargs)
-
-            # Re-evaluate record index
-            if ocb.rec_ind >= ocb.records:
-                logger.error("".join(["after updating selection criteria, ",
-                                      "unable to find a good OCB record"]))
-                return idat
-
-    else:
-        raise ValueError("boundary class missing index cycling method")
-
-    # Get the first reliable boundary estimate if none was provided
-    if ocb.rec_ind < 0:
-        cycle_method(**cycle_kwargs)
-        if ocb.rec_ind >= ocb.records:
-            logger.error("unable to find a good OCB record")
-            return idat
-        else:
-            logger.info("".join(["found first good OCB record at ",
-                                 "{:}".format(ocb.dtime[ocb.rec_ind])]))
-
-        # Cycle past data occuring before the specified OC boundary point
-        first_ocb = ocb.dtime[ocb.rec_ind] - dt.timedelta(seconds=max_tol)
-        while dat_dtime[idat] < first_ocb:
-            idat += 1
-
-            if idat >= dat_records:
-                logger.error("".join(["no input data close enough to the ",
-                                      "first record"]))
-                return None
-
-    # If the times match, return
-    if ocb.dtime[ocb.rec_ind] == dat_dtime[idat]:
-        return idat
-
-    # If the times don't match, cycle through both datasets until they do
-    while idat < dat_records and ocb.rec_ind < ocb.records:
-        # Increase the OCB index until one lies within the desired boundary
-        sdiff = (ocb.dtime[ocb.rec_ind] - dat_dtime[idat]).total_seconds()
-
-        if sdiff < -max_tol:
-            # Cycle to the next OCB value since the lowest vorticity value
-            # is in the future
-            cycle_method(**cycle_kwargs)
-        elif sdiff > max_tol:
-            # Cycle to the next value if no OCB values were close enough
-            logger.info("".join(["no OCB data available within [",
-                                 "{:d} s] of input measurement".format(max_tol),
-                                 " at [{:}]".format(dat_dtime[idat])]))
-            idat += 1
-        else:
-            # Make sure this is the OCB value closest to the input record
-            last_sdiff = sdiff
-            last_iocb = ocb.rec_ind
-            cycle_method(**cycle_kwargs)
-
+    # Save the current record index
+    icurrent = ocb.rec_ind
+    
+    # Initialize the output
+    out_idat = None
+    
+    # Cycle through the data starting from the current index
+    while idat < len(dat_dtime) and out_idat is None:
+        # Get the current data time
+        curr_dtime = dat_dtime[idat]
+        
+        # Reset the OCB record index to search from beginning
+        ocb.rec_ind = -1
+        
+        # Initialize variables to track the best match
+        best_ind = None
+        best_diff = max_tol + 1
+        
+        # Search through all OCB records
+        while ocb.rec_ind < ocb.records:
+            # Get the next good OCB record
+            ocb.get_next_good_ocb_ind(min_merit=min_merit, max_merit=max_merit,
+                                     **kwargs)
+            
             if ocb.rec_ind < ocb.records:
-                sdiff = (ocb.dtime[ocb.rec_ind]
-                         - dat_dtime[idat]).total_seconds()
-
-                while abs(sdiff) < abs(last_sdiff):
-                    last_sdiff = sdiff
-                    last_iocb = ocb.rec_ind
-                    cycle_method(**cycle_kwargs)
-                    if ocb.rec_ind < ocb.records:
-                        sdiff = (ocb.dtime[ocb.rec_ind]
-                                 - dat_dtime[idat]).total_seconds()
-
-            sdiff = last_sdiff
-
-            # Set the output boundary index
-            ocb.rec_ind = last_iocb
-
-            # Return the requested indices
-            return idat
-
-    # Return from the last loop
-    if idat == 0 and abs(sdiff) > max_tol:
-        logger.info("".join(["no OCB data available within ",
-                             "[{:d} s] of first measurement ".format(max_tol),
-                             "[{:}]".format(dat_dtime[idat])]))
-        idat = None
-
-    return idat
+                # Calculate time difference
+                time_diff = abs((ocb.dtime[ocb.rec_ind] - curr_dtime).total_seconds())
+                
+                # Check if this is a better match
+                if time_diff < best_diff:
+                    best_diff = time_diff
+                    best_ind = ocb.rec_ind
+        
+        # Check if we found a match within tolerance
+        if best_ind is not None and best_diff <= max_tol:
+            out_idat = idat
+            ocb.rec_ind = best_ind
+        else:
+            # No match found, try next data point
+            idat += 1
+    
+    # If we didn't find a match, set rec_ind to None
+    if out_idat is None:
+        ocb.rec_ind = None
+    else:
+        # Restore the current record index if we found a match
+        ocb.rec_ind = best_ind
+    
+    return out_idat
 
 
 def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=1.0,
