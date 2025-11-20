@@ -333,10 +333,18 @@ def datetime2hr(dtime):
         Hours of day, includes fractional hours
 
     """
-
-    uth = dtime.hour + dtime.minute / 60.0 \
-        + (dtime.second + dtime.microsecond * 1.0e-6) / 3600.0
-
+    # Get time components from datetime object
+    hours = dtime.hour
+    minutes = dtime.minute
+    seconds = dtime.second
+    microseconds = dtime.microsecond
+    
+    # Convert all components to hours and sum them
+    uth = (hours + 
+           minutes / 60.0 + 
+           seconds / 3600.0 + 
+           microseconds / 3.6e9)
+    
     return uth
 
 
