@@ -32,21 +32,12 @@ def get_datetime_fmt_len(datetime_fmt):
     See the datetime documentation for meanings of the datetime directives
 
     """
-
-    # Start by setting the base length.  This accounts for any non-datetime
-    # directives in the string length.
-    str_len = len(datetime_fmt)
-
-    # Each of the directives have character lengths that they fill.  Add the
-    # appropriate number of spaces.
-    add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
-               '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
-
-    for dt_dir in add_len.keys():
-        if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
-
-    return str_len
+    # Create a datetime object with maximum possible values for each component
+    max_dt = dt.datetime(9999, 12, 31, 23, 59, 59, 999999)
+    # Format the datetime using the provided format string
+    formatted_str = max_dt.strftime(datetime_fmt)
+    # Return the length of the formatted string
+    return len(formatted_str)
 
 
 def year_soy_to_datetime(yyyy, soy):
@@ -150,55 +141,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
     """
 
-    try:
-        if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
-        else:
-            if yyddd is not None:
-                ddate = yyddd_to_date(yyddd)
-                date = ddate.strftime("%Y-%m-%d")
-
-                # Ensure that the datetime format contains current date format
-                if datetime_fmt.find("%Y-%m-%d") < 0:
-                    ifmt = datetime_fmt.upper().find("YYDDD")
-                    if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
-                        datetime_fmt = datetime_fmt.replace(old_fmt,
-                                                            "%Y-%m-%d")
-                    else:
-                        datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
-            if tod is None:
-                str_time = "{:}".format(date)
-
-                # Ensure that the datetime format does not contain time
-                for time_fmt in [" %H:%M:%S", " SOD"]:
-                    time_loc = datetime_fmt.upper().find(time_fmt)
-                    if time_loc > 0:
-                        datetime_fmt = datetime_fmt[:time_loc]
-            else:
-                str_time = "{:s} {:s}".format(date, tod)
-
-            dtime = dt.datetime.strptime(str_time, datetime_fmt)
-
-            if sod is not None:
-                # Add the seconds of day to dtime
-                microsec, sec = np.modf(sod)
-                dtime += dt.timedelta(seconds=int(sec))
-
-                if microsec > 0.0:
-                    # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
-                    dtime += dt.timedelta(microseconds=int(microsec))
-
-    except ValueError as verr:
-        if(len(verr.args) > 0
-           and verr.args[0].startswith('unconverted data remains: ')):
-            vsplit = verr.args[0].split(" ")
-            dtime = dt.datetime.strptime(str_time[:-(len(vsplit[-1]))],
-                                         datetime_fmt)
-        else:
-            raise ValueError(verr)
-
     return dtime
 
 
@@ -252,8 +194,6 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     (e.g., -180 to 360) are allowed.
 
     """
-
-    lt = np.asarray(lt)
     lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
@@ -444,9 +384,5 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
             & ~np.isnan(fixed_vals))
-    while np.any(ibad):
-        fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
 
     return fixed_vals
