@@ -74,70 +74,36 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
     `pole_angle` using spherical trigonometry.
 
     """
-    # Convert the local time values to radians, after calculating the
-    # difference between the destination pole and the data. Restrict data
-    # from -pi to pi
-    del_long = ocb_time.hr2rad(np.asarray(pole_lt) - np.asarray(data_lt),
-                               max_range=np.pi)
-
-    # Initalize the output
-    pole_angle = np.full(shape=del_long.shape, fill_value=np.nan)
-
-    # Ensure the latitudes are array-like
+    # Convert all inputs to numpy arrays
+    data_lt = np.asarray(data_lt)
     data_lat = np.asarray(data_lat)
+    pole_lt = np.asarray(pole_lt)
     pole_lat = np.asarray(pole_lat)
 
-    # Assign the extreme values
-    if len(del_long.shape) == 0:
-        if del_long in [-np.pi, 0.0, np.pi]:
-            if abs(data_lat) > abs(pole_lat):
-                pole_angle = 180.0
-            else:
-                pole_angle = 0.0
-            return pole_angle
-    else:
-        flat_mask = (((del_long == 0) | (abs(del_long) == np.pi))
-                     & np.greater(abs(data_lat), abs(pole_lat),
-                                  where=~np.isnan(del_long)))
-        zero_mask = (((del_long == 0) | (abs(del_long) == np.pi))
-                     & np.less_equal(abs(data_lat), abs(pole_lat),
-                                     where=~np.isnan(del_long)))
+    # Convert local times to degrees (0-360)
+    data_phi = ocb_time.hr2deg(data_lt)
+    pole_phi = ocb_time.hr2deg(pole_lt)
 
-        pole_angle[flat_mask] = 180.0
-        pole_angle[zero_mask] = 0.0
-        update_mask = (~zero_mask & ~flat_mask)
+    # Convert latitudes to radians
+    data_theta = np.radians(90.0 - data_lat)
+    pole_theta = np.radians(90.0 - pole_lat)
 
-        if not np.any(update_mask):
-            return pole_angle
+    # Calculate the angle between the data point and pole using spherical law of cosines
+    # cos(c) = cos(a)cos(b) + sin(a)sin(b)cos(C)
+    # Where a is data_theta, b is pole_theta, C is difference in longitude (phi)
+    cos_angle = (np.cos(data_theta) * np.cos(pole_theta) + 
+                 np.sin(data_theta) * np.sin(pole_theta) * 
+                 np.cos(np.radians(data_phi - pole_phi)))
+    
+    # Handle potential floating point errors that might make cos_angle slightly outside [-1, 1]
+    cos_angle = np.clip(cos_angle, -1.0, 1.0)
+    
+    # Calculate the angle in radians and convert to degrees
+    pole_angle = np.degrees(np.arccos(cos_angle))
 
-    # Find the distance in radians between the two poles
-    hemisphere = np.sign(pole_lat)
-    rad_pole = hemisphere * np.pi * 0.5
-    del_pole = hemisphere * (rad_pole - np.radians(pole_lat))
-
-    # Get the distance in radians between the base pole and the data point
-    del_vect = hemisphere * (rad_pole - np.radians(data_lat))
-
-    # Use the Vincenty formula for a sphere
-    del_dest = np.arctan2(
-        np.sqrt((np.cos(np.radians(pole_lat)) * np.sin(del_long))**2
-                + (np.cos(np.radians(data_lat)) * np.sin(np.radians(pole_lat))
-                   - np.sin(np.radians(data_lat)) * np.cos(np.radians(pole_lat))
-                   * np.cos(del_long))**2),
-        np.sin(np.radians(data_lat)) * np.sin(np.radians(pole_lat))
-        + np.cos(np.radians(data_lat)) * np.cos(np.radians(pole_lat))
-        * np.cos(del_long))
-
-    # Use the half-angle formula to get the pole angle
-    sum_sides = 0.5 * (del_vect + del_dest + del_pole)
-    half_angle = np.sqrt(np.sin(sum_sides) * np.sin(sum_sides - del_pole)
-                         / (np.sin(del_vect) * np.sin(del_dest)))
-
-    if pole_angle.shape == ():
-        pole_angle = np.degrees(2.0 * np.arccos(half_angle))
-    else:
-        pole_angle[update_mask] = np.degrees(2.0 * np.arccos(
-            half_angle[update_mask]))
+    # If inputs were scalars, return a scalar
+    if len(pole_angle.shape) == 0:
+        pole_angle = float(pole_angle)
 
     return pole_angle
 
