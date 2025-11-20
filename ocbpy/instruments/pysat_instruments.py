@@ -603,9 +603,9 @@ def reshape_pad_mask_flatten(data, mask):
     """
     if np.all(mask.dims == data.dims):
         if mask.shape == data.shape:
-            flat = data.where(mask, drop=True).values.flatten()
-        else:
             raise ValueError('different shapes for the same dimesions')
+        else:
+            flat = data.where(mask, drop=True).values.flatten()
     else:
         # Reshape this data variable for existing dims
         data_dims = [dim for dim in mask.dims if dim in data.dims]
