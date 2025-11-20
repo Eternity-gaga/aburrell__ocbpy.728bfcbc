@@ -690,11 +690,11 @@ class VectorData(object):
             self.unscaled_r = ocb.ocb.r[iocb] + self.r_corr
             self.scaled_r = np.full(
                 shape=self.unscaled_r.shape,
-                fill_value=(90.0 - abs(ocb.ocb.boundary_lat)))
+                fill_value=(abs(ocb.ocb.boundary_lat) - 90.0))
             self.ocb_aacgm_mlt, self.ocb_aacgm_lat = vectors.get_pole_loc(
                 ocb.ocb.phi_cent[iocb], ocb.ocb.r_cent[iocb])
         else:
-            self.unscaled_r = ocb.r[self.ocb_ind] + self.r_corr
+            self.unscaled_r = self.r_corr + ocb.r[self.ocb_ind]
             self.scaled_r = np.full(shape=self.unscaled_r.shape,
                                     fill_value=(90.0 - abs(ocb.boundary_lat)))
             self.ocb_aacgm_mlt, self.ocb_aacgm_lat = vectors.get_pole_loc(
