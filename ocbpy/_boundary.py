@@ -243,29 +243,23 @@ class OCBoundary(object):
             out = "No {:s} file specified\n".format(class_name)
         else:
             out = "{:s} file: {:s}\n".format(class_name, self.filename)
-            out = "{:s}Source instrument: ".format(out)
             out = "{:s}{:s}\n".format(out, self.instrument.upper())
             out = "{:s}Boundary reference latitude: ".format(out)
             out = "{:s}{:.1f} degrees\n\n".format(out, self.boundary_lat)
 
             if self.records == 0:
-                out = "{:s}No data loaded\n".format(out)
+                pass
             else:
                 out = "{:s}{:d} records from {:}".format(out, self.records,
                                                          self.dtime[0])
-                out = "{:s} to {:}\n\n".format(out, self.dtime[-1])
 
                 if self.records == 1:
                     irep = [0]
                 else:
                     irep = np.unique(
                         np.arange(0, self.records, 1)[[0, 1, -2, -1]])
-
-                head = "YYYY-MM-DD HH:MM:SS Phi_Centre R_Centre R"
                 out = "{:s}{:s}\n{:-<77s}\n".format(out, head, "")
                 for i in irep:
-                    out = "{:s}{:} {:.2f}".format(out, self.dtime[i],
-                                                  self.phi_cent[i])
                     out = "{:s} {:.2f} {:.2f}\n".format(out, self.r_cent[i],
                                                         self.r[i])
 
