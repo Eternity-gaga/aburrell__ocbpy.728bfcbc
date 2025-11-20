@@ -798,6 +798,13 @@ class VectorData(object):
         # Scale the outputs, if desired
         if self.scale_func is not None:
             if len(self.ocb_n.shape) == 0:
+                self.ocb_n = self.scale_func(self.ocb_n, self.unscaled_r,
+                                             self.scaled_r)
+                self.ocb_e = self.scale_func(self.ocb_e, self.unscaled_r,
+                                             self.scaled_r)
+                self.ocb_z = self.scale_func(self.ocb_z, self.unscaled_r,
+                                             self.scaled_r)
+            else:
                 self.ocb_n = np.full(
                     shape=self.ocb_n.shape, fill_value=self.scale_func(
                         self.vect_n, self.unscaled_r, self.scaled_r))
@@ -807,13 +814,6 @@ class VectorData(object):
                 self.ocb_z = np.full(
                     shape=self.ocb_z.shape, fill_value=self.scale_func(
                         self.vect_z, self.unscaled_r, self.scaled_r))
-            else:
-                self.ocb_n = self.scale_func(self.ocb_n, self.unscaled_r,
-                                             self.scaled_r)
-                self.ocb_e = self.scale_func(self.ocb_e, self.unscaled_r,
-                                             self.scaled_r)
-                self.ocb_z = self.scale_func(self.ocb_z, self.unscaled_r,
-                                             self.scaled_r)
 
         # Calculate the scaled OCB vector magnitude
         self.ocb_mag = np.sqrt(self.ocb_n**2 + self.ocb_e**2 + self.ocb_z**2)
