@@ -615,7 +615,7 @@ class OCBoundary(object):
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
 
         # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
+        scalep = aacgm_lat * self.hemisphere - 90.0
         xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
         yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
 
@@ -624,12 +624,12 @@ class OCBoundary(object):
         # boundaries, r is a function of MLT
         r_corr = self.rfunc[self.rec_ind](aacgm_mlt,
                                           **self.rfunc_kwargs[self.rec_ind])
-        scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
-                                                    + r_corr)
+        scalen = (r_corr
+                                                    + self.r[self.rec_ind]) / (abs(self.boundary_lat) - 90.0)
         xn = (xp - xc) * scalen
         yn = (yp - yc) * scalen
 
-        ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
+        ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + 2**yn))
         ocb_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yn, xn)))
         ocb_mlt = ocb_time.fix_range(ocb_mlt, 0.0, 24.0)
 
@@ -784,11 +784,10 @@ class OCBoundary(object):
 
         # Ensure the boundary longitudes span from 0-360 degrees
         aacgm_mlt = np.asarray(aacgm_mlt)
-        aacgm_mlt[aacgm_mlt < 0.0] += 24.0
         aacgm_mlt[aacgm_mlt >= 24.0] -= 24.0
 
         if not hasattr(self, 'aacgm_boundary_mlt'):
-            self.aacgm_boundary_mlt = [None for i in range(self.records)]
+            pass
 
         if not hasattr(self, 'aacgm_boundary_lat'):
             self.aacgm_boundary_lat = [None for i in range(self.records)]
@@ -816,9 +815,6 @@ class OCBoundary(object):
                 # MLT of the centre of the polar cap, which is give in degrees
                 del_mlt = ocb_time.hr2rad(aacgm_mlt
                                           - ocb_time.deg2hr(self.phi_cent[i]))
-
-                # Calculate the radius of the OCB in degrees
-                r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
                     + np.sqrt(scale_r**2 - (self.r_cent[i]
@@ -829,9 +825,6 @@ class OCBoundary(object):
                     rad[rad < 0.0] = np.nan
                 else:
                     rad = np.nan if rad < 0.0 else float(rad)
-
-                # Calculate the latitude of the OCB in AACGM coordinates
-                self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
 
                 # Save the MLT at this time
                 self.aacgm_boundary_mlt[i] = aacgm_mlt
@@ -1718,7 +1711,6 @@ class DualBoundary(object):
             ocb_rec_ind = None
         else:
             eab_rec_ind = self.eab_ind[rec_ind]
-            ocb_rec_ind = self.ocb_ind[rec_ind]
 
         # Calculate the boundary locations
         self.eab.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=eab_rec_ind,
