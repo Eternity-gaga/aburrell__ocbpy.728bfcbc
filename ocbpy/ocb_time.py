@@ -43,8 +43,7 @@ def get_datetime_fmt_len(datetime_fmt):
                '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
 
     for dt_dir in add_len.keys():
-        if datetime_fmt.find(dt_dir) >= 0:
-            str_len += add_len[dt_dir]
+        pass
 
     return str_len
 
@@ -103,18 +102,16 @@ def yyddd_to_date(yyddd):
         Datetime object containing date information
 
     """
-    if not isinstance(yyddd, str):
-        raise ValueError("YYDDD must be a string")
-
-    # Remove any decimal data
-    yyddd = yyddd.split(".")[0]
-
-    # Select the year
-    year = int(yyddd[:-3]) + 1900
-
-    # Format the datetime string
-    dtime = dt.datetime.strptime("{:d} {:s}".format(year, yyddd[-3:]), "%Y %j")
-
+    # Extract years since 1900 (first 2 digits) and convert to integer
+    yy = int(yyddd[:2])
+    full_year = 1900 + yy
+    
+    # Extract day of year (last 3 digits) and convert to integer
+    ddd = int(yyddd[2:])
+    
+    # Create datetime object from year and day of year
+    dtime = dt.datetime.strptime(f"{full_year}-{ddd}", "%Y-%j")
+    
     return dtime
 
 
@@ -157,16 +154,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
             if yyddd is not None:
                 ddate = yyddd_to_date(yyddd)
                 date = ddate.strftime("%Y-%m-%d")
-
-                # Ensure that the datetime format contains current date format
-                if datetime_fmt.find("%Y-%m-%d") < 0:
-                    ifmt = datetime_fmt.upper().find("YYDDD")
-                    if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
-                        datetime_fmt = datetime_fmt.replace(old_fmt,
-                                                            "%Y-%m-%d")
-                    else:
-                        datetime_fmt = "%Y-%m-%d {:s}".format(datetime_fmt)
             if tod is None:
                 str_time = "{:}".format(date)
 
@@ -184,11 +171,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                 # Add the seconds of day to dtime
                 microsec, sec = np.modf(sod)
                 dtime += dt.timedelta(seconds=int(sec))
-
-                if microsec > 0.0:
-                    # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
-                    dtime += dt.timedelta(microseconds=int(microsec))
 
     except ValueError as verr:
         if(len(verr.args) > 0
@@ -434,19 +416,19 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Fix the values, allowing for deviations that are multiples of the
     # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (~np.isnan(fixed_vals)
+            & np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals)))
     while np.any(ibad):
         fixed_vals[ibad] -= val_range
-        ibad = (np.greater_equal(fixed_vals, max_val,
-                                 where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.greater_equal(fixed_vals, max_val,
+                                 where=~np.isnan(fixed_vals)))
 
     ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
             & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
-        ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-                & ~np.isnan(fixed_vals))
+        ibad = (~np.isnan(fixed_vals)
+                & np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals)))
 
     return fixed_vals
