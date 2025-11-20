@@ -252,37 +252,29 @@ def define_vect_quadrants(vect_n, vect_e):
     Quadrants: 1 [N, E]; 2 [N, W]; 3 [S, W]; 4 [S, E]; 0 [undefined]
 
     """
-    # Get the masks for non-fill values in each quadrant
-    nan_mask = ~np.isnan(vect_n) & ~np.isnan(vect_e)
-    quad1_mask = np.greater_equal(
-        vect_n, 0.0, where=nan_mask) & np.greater_equal(
-            vect_e, 0.0, where=nan_mask) & nan_mask
-    quad2_mask = np.greater_equal(vect_n, 0.0, where=nan_mask) & np.less(
-        vect_e, 0.0, where=nan_mask) & nan_mask
-    quad3_mask = np.less(vect_n, 0.0, where=nan_mask) & np.less(
-        vect_e, 0.0, where=nan_mask) & nan_mask
-    quad4_mask = np.less(vect_n, 0.0, where=nan_mask) & np.greater_equal(
-        vect_e, 0.0, where=nan_mask) & nan_mask
-
-    # Initialize the output
-    vect_quad = np.zeros(shape=nan_mask.shape)
-
-    # Assign the quandrants to the output
-    if len(vect_quad.shape) == 0:
-        if np.all(quad1_mask):
-            vect_quad = np.asarray(1)
-        elif np.all(quad2_mask):
-            vect_quad = np.asarray(2)
-        elif np.all(quad3_mask):
-            vect_quad = np.asarray(3)
-        elif np.all(quad4_mask):
-            vect_quad = np.asarray(4)
-    else:
-        vect_quad[quad1_mask] = 1
-        vect_quad[quad2_mask] = 2
-        vect_quad[quad3_mask] = 3
-        vect_quad[quad4_mask] = 4
-
+    # Convert inputs to numpy arrays
+    vect_n = np.asarray(vect_n)
+    vect_e = np.asarray(vect_e)
+    
+    # Initialize output array with zeros (undefined)
+    vect_quad = np.zeros_like(vect_n, dtype=int)
+    
+    # Create masks for each quadrant
+    quad1_mask = (vect_n > 0) & (vect_e > 0)
+    quad2_mask = (vect_n > 0) & (vect_e < 0)
+    quad3_mask = (vect_n < 0) & (vect_e < 0)
+    quad4_mask = (vect_n < 0) & (vect_e > 0)
+    
+    # Apply the masks to set the quadrant values
+    vect_quad[quad1_mask] = 1
+    vect_quad[quad2_mask] = 2
+    vect_quad[quad3_mask] = 3
+    vect_quad[quad4_mask] = 4
+    
+    # Handle scalar case
+    if vect_quad.shape == ():
+        return int(vect_quad)
+    
     return vect_quad
 
 
