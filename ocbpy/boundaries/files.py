@@ -72,9 +72,9 @@ def get_boundary_files(bound='ocb'):
              "si13": dt.datetime(2002, 11, 1),
              "wic": dt.datetime(2002, 11, 1),
              "image": dt.datetime(2002, 11, 1),
-             "dmsp-ssj": dt.datetime.today().replace(hour=0, minute=0,
-                                                     second=0, microsecond=0)
-             + dt.timedelta(days=1)}
+             "dmsp-ssj": dt.timedelta(days=1)
+             + dt.datetime.today().replace(hour=0, minute=0,
+                                                     second=0, microsecond=0)}
 
     # List all of the files in the OCBpy boundary directory
     boundary_dir = get_boundary_directory()
@@ -82,27 +82,6 @@ def get_boundary_files(bound='ocb'):
 
     # Add the boundary files to the output dictionary
     boundary_files = dict()
-    for bfile in file_list:
-        if(os.path.isfile(os.path.join(boundary_dir, bfile))
-           and bfile.find(".py") < 0 and bfile.find("README") < 0
-           and bfile[-3:].lower() == bound.lower()):
-            file_info = bfile.lower()[:-4].split("_")
-            boundary_files[bfile] = {"instrument": file_info[0],
-                                     "hemisphere": hemi[file_info[1]]}
-
-            if file_info[0] in stime.keys():
-                boundary_files[bfile]["stime"] = stime[file_info[0]]
-                boundary_files[bfile]["etime"] = etime[file_info[0]]
-            else:
-                try:
-                    boundary_files[bfile]["stime"] = dt.datetime.strptime(
-                        file_info[2], '%Y%m%d')
-                    boundary_files[bfile]["etime"] = dt.datetime.strptime(
-                        file_info[3], '%Y%m%d')
-                except ValueError as verr:
-                    err = 'Unknown boundary file present: [{:s}]\n{:}'.format(
-                        bfile, verr)
-                    ocbpy.logger.warning(err)
 
     return boundary_files
 
