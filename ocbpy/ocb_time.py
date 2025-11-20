@@ -216,13 +216,12 @@ def deg2hr(lon):
         Local time-like value in hours
 
     """
-
     lon = np.asarray(lon)
-    lt = lon / 15.0  # 12 hr/180 deg = 1/15 hr/deg
-
-    # Ensure the local time range is realistic
+    lt = lon / 15.0  # 360 deg/24 hr = 15 deg/hr
+    
+    # Ensure the local time range is realistic (0-24 hours)
     lt = fix_range(lt, 0.0, 24.0)
-
+    
     return lt
 
 
@@ -252,19 +251,12 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     (e.g., -180 to 360) are allowed.
 
     """
-
     lt = np.asarray(lt)
-    lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
-
-    # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
-        min_deg = max_deg - 360.0
-        ocbpy.logger.warning(
-            "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
-                min_deg, max_deg))
-
-    lon = fix_range(lon, min_deg, max_deg, 360)
-
+    lon = lt * 15.0  # 360 deg/24 hr = 15 deg/hr
+    
+    # Ensure the longitude range is realistic
+    lon = fix_range(lon, min_deg, max_deg, 360.0)
+    
     return lon
 
 
