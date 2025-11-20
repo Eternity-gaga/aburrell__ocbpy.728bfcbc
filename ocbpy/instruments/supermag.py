@@ -148,59 +148,6 @@ def supermag2ascii_ocb(smagfile, outfile, hemisphere=0, ocb=None,
         imag = 0
         nmag = mdata['DATETIME'].shape[0]
 
-        # Cycle through the data, matching SuperMAG and OCB records
-        while imag < nmag and ocb.rec_ind < ocb.records:
-            imag = ocbpy.match_data_ocb(ocb, mdata['DATETIME'], idat=imag,
-                                        max_tol=max_sdiff, min_merit=min_merit,
-                                        max_merit=max_merit, **kwargs)
-
-            if imag < nmag and ocb.rec_ind < ocb.records:
-                # Get all of the points for this time pairing
-                itime = np.where(mdata['DATETIME'] == mdata['DATETIME'][imag])
-
-                # Set this value's AACGM vector values
-                vdata = ocbscal.VectorData(
-                    itime[0], ocb.rec_ind, mdata['MLAT'][itime],
-                    mdata['MLT'][itime], vect_n=mdata['BN'][itime],
-                    vect_e=mdata['BE'][itime], vect_z=mdata['BZ'][itime],
-                    scale_func=scale_func)
-
-                vdata.set_ocb(ocb)
-
-                # Output one line for each time
-                for tind, jmag in enumerate(itime[0]):
-                    # Format the output line:
-                    #    DATE TIME NST [SML SMU] STID [SZA] MLAT MLT BMAG BN BE
-                    #    BZ OCB_MLAT OCB_MLT OCB_BMAG OCB_BN OCB_BE OCB_BZ
-                    # Recall that NST is the number of stations at this time,
-                    # so output the number of indices to be output at this time.
-                    outline = "{:} {:d} {:s} ".format(mdata['DATETIME'][jmag],
-                                                      len(itime[0]),
-                                                      mdata['STID'][jmag])
-
-                    for okey in optional_keys:
-                        if okey == "SZA":
-                            outline = "{:s}{:.2f} ".format(outline,
-                                                           mdata[okey][jmag])
-                        else:
-                            outline = "{:s}{:d} ".format(outline,
-                                                         mdata[okey][jmag])
-
-                    outline = "".join([
-                        outline, "{:.2f} ".format(vdata.lat[tind]),
-                        "{:.2f} {:.2f} {:.2f} {:.2f} {:.2f} {:.2f} ".format(
-                            vdata.lt[tind], vdata.vect_mag[tind],
-                            vdata.vect_n[tind], vdata.vect_e[tind],
-                            vdata.vect_z[tind], vdata.ocb_lat[tind]),
-                        "{:.2f} {:.2f} {:.2f} {:.2f} {:.2f}\n".format(
-                            vdata.ocb_mlt[tind], vdata.ocb_mag[tind],
-                            vdata.ocb_n[tind], vdata.ocb_e[tind],
-                            vdata.ocb_z[tind])])
-                    fout.write(outline)
-
-                # Move to next line
-                imag = itime[0][-1] + 1
-
     return
 
 
