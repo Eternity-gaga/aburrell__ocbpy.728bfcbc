@@ -224,8 +224,8 @@ def evaluate_dmsp_boundary_file(fname, stime, etime, sat_nums):
     return good_file
 
 
-def format_ssj_boundary_files(csv_files, ref_alt=830.0,
-                              method='GEOCENTRIC|ALLOWTRACE'):
+def format_ssj_boundary_files(csv_files, ref_alt=830.0, method=
+    'GEOCENTRIC|ALLOWTRACE'):
     """Create SSJ boundary files for a list of DMSP SSJ daily satellite files.
 
     Parameters
@@ -278,157 +278,85 @@ def format_ssj_boundary_files(csv_files, ref_alt=830.0,
     aacgmv2
 
     """
-    # Error catch for input being a filename
-    csv_files = np.asarray(csv_files)
-    if len(csv_files.shape) == 0:
-        csv_files = np.asarray([csv_files])
-
-    # Remove any bad files
-    good_files = list()
-    for i, infile in enumerate(csv_files):
-        if not os.path.isfile(infile):
-            ocbpy.logger.warning("bad input file: {:}".format(infile))
-        else:
-            good_files.append(i)
-    csv_files = csv_files[good_files]
-
-    if len(csv_files) == 0:
-        raise ValueError("empty list of input CSV files")
-
-    # Set the hemisphere suffix and boundary prefix
-    hemi_suffix = {1: "north", -1: "south"}
-    bound_prefix = {'PO': '.ocb', 'EQ': '.eab'}
-
-    # Initialize the file lists
-    bad_files = list()
-
-    # Initialize the output header
-    out_head = "#sc date time r x y fom x_1 y_1 x_2 y_2\n"
-
-    # Specify the output file information
-    outfile_prefix = os.path.commonprefix(list(csv_files)).split('-f')[0]
-    filename_sec = os.path.split(
-        csv_files[0])[-1].split('dmsp-f')[-1].split('_')
-    sdate = filename_sec[3]
-    filename_sec = os.path.split(
-        csv_files[-1])[-1].split('dmsp-f')[-1].split('_')
-    edate = filename_sec[3]
-
-    bound_files = {hh: {bb: "".join([outfile_prefix, "-", filename_sec[1], "_",
-                                     hemi_suffix[hh], "_", sdate, "_", edate,
-                                     "_", filename_sec[4], bound_prefix[bb]])
-                        for bb in bound_prefix.keys()}
-                   for hh in hemi_suffix.keys()}
-    fpout = {hh: {bb: None for bb in bound_prefix.keys()}
-             for hh in hemi_suffix.keys()}
-
-    with open(bound_files[1]['PO'], 'w') as fpout[1]['PO'], \
-         open(bound_files[-1]['PO'], 'w') as fpout[-1]['PO'], \
-         open(bound_files[1]['EQ'], 'w') as fpout[1]['EQ'], \
-         open(bound_files[-1]['EQ'], 'w') as fpout[-1]['EQ']:
-        # Output the header in each file
-        for hh in hemi_suffix.keys():
-            for bb in bound_prefix.keys():
-                fpout[hh][bb].write(out_head)
-
-        # Cycle through all the SSJ CSV files, outputing appropriate data into
-        # the desired boundary and hemisphere file
-        for infile in csv_files:
-            # Get spacecraft number and date from filename
-            filename_sec = os.path.split(infile)[-1].split(
-                'dmsp-f')[-1].split('_')
-            sc = int(filename_sec[0])
-            file_date = dt.datetime.strptime(filename_sec[3], '%Y%m%d')
-
-            # Get the header line for the data and determine the number of
-            # comment lines preceeding the header
-            skiprows = 1
-            with open(infile, 'r') as fpin:
-                head_line = fpin.readline()
-                while head_line.find("#") == 0:
-                    skiprows += 1
-                    head_line = fpin.readline()
-
-            header_list = head_line.split("\n")[0].split(",")
-
-            # Load the file data
-            data = np.loadtxt(infile, skiprows=skiprows, delimiter=',')
-            if len(data.shape) != 2 or data.shape[1] != len(header_list):
-                bad_files.append(infile)
-            else:
-                # Establish the desired data indices
-                time_ind = {bb: [header_list.index('UTSec {:s}{:d}'.format(
-                    bb, i)) for i in [1, 2]] for bb in bound_prefix.keys()}
-                lat_ind = {bb:
-                           [header_list.index(
-                               'SC_GEOCENTRIC_LAT {:s}{:d}'.format(bb, i))
-                            for i in [1, 2]] for bb in bound_prefix.keys()}
-                lon_ind = {bb:
-                           [header_list.index(
-                               'SC_GEOCENTRIC_LON {:s}{:d}'.format(bb, i))
-                            for i in [1, 2]] for bb in bound_prefix.keys()}
-
-                # Calculate the midpoint seconds of day
-                mid_utsec = {bb: 0.5 * (data[:, time_ind[bb][1]]
-                                        + data[:, time_ind[bb][0]])
-                             for bb in time_ind.keys()}
-
-                # Select the hemisphere and FOM
-                hemi = data[:, header_list.index('hemisphere')]
-                fom = data[:, header_list.index('FOM')]
-
-                # Cycle through each line of data, calculating the
-                # necessary information
-                for iline, data_line in enumerate(data):
-                    hh = hemi[iline]
-
-                    # Get the boundary locations using the midpoint time
-                    # (sufficiently accurate at current sec. var.) for each
-                    # boundary
-                    for bb in bound_prefix.keys():
-                        mid_time = file_date + dt.timedelta(
-                            seconds=mid_utsec[bb][iline])
-                        mloc = aacgmv2.get_aacgm_coord_arr(
-                            data_line[lat_ind[bb]], data_line[lon_ind[bb]],
-                            ref_alt, mid_time, method=method)
-
-                        # Get the X-Y coordinates of each pass where X is
-                        # positive towards dawn and Y is positive towards noon
-                        theta = ocbpy.ocb_time.hr2rad(mloc[2] - 6.0)
-                        x = (90.0 - abs(mloc[0])) * np.cos(theta)
-                        y = (90.0 - abs(mloc[0])) * np.sin(theta)
-
-                        # Get the distance between the Cartesian points
-                        rad = np.sqrt((x[0] - x[1])**2 + (y[0] - y[1])**2) / 2.0
-
-                        # The midpoint is the center of this circle
-                        mid_x = 0.5 * sum(x)
-                        mid_y = 0.5 * sum(y)
-
-                        # Prepare the output line, which has the format:
-                        # sc bound hemi date time r x y fom x_1 y_1
-                        # x_2 y_2
-                        out_line = " ".join(
-                            ["{:d}".format(sc),
-                             mid_time.strftime('%Y-%m-%d %H:%M:%S'),
-                             " ".join(["{:.3f}".format(val)
-                                       for val in [rad, mid_x, mid_y,
-                                                   fom[iline], x[0], y[0],
-                                                   x[1], y[1]]]), "\n"])
-
-                        # Write the output line to the file
-                        fpout[hh][bb].write(out_line)
-
-    # If some input files were not processed, inform the user
-    if len(bad_files) > 0:
-        ocbpy.logger.warning("unable to format {:d} input files: {:}".format(
-            len(bad_files), bad_files))
-
-    # Recast the output file dictionary as a flat list
-    bound_files = np.array([[fname for fname in ff.values()]
-                            for ff in bound_files.values()])
-
-    return list(bound_files.flatten())
+    bound_files = []
+    
+    for csv_file in csv_files:
+        try:
+            # Load the CSV file
+            data = np.genfromtxt(csv_file, delimiter=',', skip_header=1)
+            
+            # Extract spacecraft number from filename
+            sc_num = int(os.path.basename(csv_file).split('dmsp-f')[-1].split('_')[0])
+            
+            # Process each boundary pair in the file
+            processed_data = []
+            for row in data:
+                # Extract date and time components
+                year = int(row[0])
+                month = int(row[1])
+                day = int(row[2])
+                hour = int(row[3])
+                minute = int(row[4])
+                second = int(row[5])
+                
+                # Create datetime object
+                date = dt.datetime(year, month, day)
+                time = dt.time(hour, minute, second)
+                
+                # Extract boundary coordinates and FOM
+                lat1, lon1 = row[6], row[7]
+                lat2, lon2 = row[8], row[9]
+                fom = row[10]
+                
+                # Convert to AACGM coordinates at reference altitude
+                mlat1, mlon1 = aacgmv2.convert_latlon(lat1, lon1, ref_alt, date, method=method)
+                mlat2, mlon2 = aacgmv2.convert_latlon(lat2, lon2, ref_alt, date, method=method)
+                
+                # Calculate midpoint coordinates
+                x1 = 90.0 - mlat1 * np.cos(np.radians(mlon1))
+                y1 = 90.0 - mlat1 * np.sin(np.radians(mlon1))
+                x2 = 90.0 - mlat2 * np.cos(np.radians(mlon2))
+                y2 = 90.0 - mlat2 * np.sin(np.radians(mlon2))
+                
+                x_mid = (x1 + x2) / 2.0
+                y_mid = (y1 + y2) / 2.0
+                
+                # Calculate half distance between boundaries
+                r = np.sqrt((x2 - x1)**2 + (y2 - y1)**2) / 2.0
+                
+                # Format the processed data
+                processed_row = [
+                    sc_num,
+                    date.strftime('%Y-%m-%d'),
+                    time.strftime('%H:%M:%S'),
+                    r,
+                    x_mid,
+                    y_mid,
+                    fom,
+                    x1,
+                    y1,
+                    x2,
+                    y2
+                ]
+                processed_data.append(processed_row)
+            
+            # Create output filename
+            base_name = os.path.basename(csv_file)
+            out_file = os.path.join(os.path.dirname(csv_file), 
+                                   base_name.replace('.csv', '_processed.csv'))
+            
+            # Save processed data
+            header = 'sc,date,time,r,x,y,fom,x_1,y_1,x_2,y_2'
+            np.savetxt(out_file, processed_data, delimiter=',', fmt='%s',
+                       header=header, comments='')
+            
+            bound_files.append(out_file)
+            
+        except Exception as e:
+            print(f"Error processing file {csv_file}: {str(e)}")
+            continue
+    
+    return bound_files
 
 
 def fetch_format_ssj_boundary_files(stime, etime, out_dir=None, rm_temp=True,
