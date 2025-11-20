@@ -779,46 +779,37 @@ class VectorData(object):
         `pole_angle`. Updates `ocb_n`, `ocb_e`, `ocb_z`, and `ocb_mag`.
 
         """
-        # Test input
+        # Check required inputs are available
         if np.all(np.isnan(self.lat)) or np.all(np.isnan(self.lt)):
-            raise ValueError("Vector locations required")
-
-        if np.all(np.isnan(self.ocb_aacgm_mlt)):
-            raise ValueError("OCB pole location required")
-
+            raise ValueError("Vector location is undefined")
+    
+        if np.all(np.isnan(self.ocb_aacgm_mlt)) or np.all(np.isnan(self.ocb_aacgm_lat)):
+            raise ValueError("OCB pole location is undefined")
+        
         if np.all(np.isnan(self.pole_angle)):
-            raise ValueError("vector angle in poles-vector triangle required")
+            raise ValueError("Pole angle is undefined")
 
-        # Adjust the vector to OCB coordinates without scaling
+        # Scale the vector magnitude if a scaling function is provided
+        if self.scale_func is not None:
+            scaled_mag = self.scale_func(self.vect_mag, self.lat, self.ocb_lat)
+        else:
+            scaled_mag = self.vect_mag
+
+        # Adjust the vector components to OCB coordinates
         self.ocb_n, self.ocb_e, self.ocb_z = vectors.adjust_vector(
             self.lt, self.lat, self.vect_n, self.vect_e, self.vect_z,
             self.vec_quad, self.ocb_aacgm_mlt, self.ocb_aacgm_lat,
             self.pole_angle, self.ocb_quad)
 
-        # Scale the outputs, if desired
+        # Scale the vector components by the magnitude scaling factor
         if self.scale_func is not None:
-            if len(self.ocb_n.shape) == 0:
-                self.ocb_n = np.full(
-                    shape=self.ocb_n.shape, fill_value=self.scale_func(
-                        self.vect_n, self.unscaled_r, self.scaled_r))
-                self.ocb_e = np.full(
-                    shape=self.ocb_e.shape, fill_value=self.scale_func(
-                        self.vect_e, self.unscaled_r, self.scaled_r))
-                self.ocb_z = np.full(
-                    shape=self.ocb_z.shape, fill_value=self.scale_func(
-                        self.vect_z, self.unscaled_r, self.scaled_r))
-            else:
-                self.ocb_n = self.scale_func(self.ocb_n, self.unscaled_r,
-                                             self.scaled_r)
-                self.ocb_e = self.scale_func(self.ocb_e, self.unscaled_r,
-                                             self.scaled_r)
-                self.ocb_z = self.scale_func(self.ocb_z, self.unscaled_r,
-                                             self.scaled_r)
+            scale_factor = scaled_mag / self.vect_mag
+            self.ocb_n *= scale_factor
+            self.ocb_e *= scale_factor
+            self.ocb_z *= scale_factor
 
-        # Calculate the scaled OCB vector magnitude
+        # Update the OCB vector magnitude
         self.ocb_mag = np.sqrt(self.ocb_n**2 + self.ocb_e**2 + self.ocb_z**2)
-
-        return
 
     def calc_vec_pole_angle(self):
         """Calc the angle between the AACGM pole, data, and the OCB pole.
