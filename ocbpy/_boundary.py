@@ -1636,14 +1636,11 @@ class DualBoundary(object):
 
             if len(imid) > 0:
                 lat[imid] = ocb_aacgm_boundary[imid] - (
-                    self.ocb.boundary_lat - ocb_lat[imid]) * (
-                        ocb_aacgm_boundary[imid] - eab_aacgm_boundary[imid]) / (
                             self.ocb.boundary_lat - self.eab.boundary_lat)
                 lt[imid] = aacgm_mlt[imid]
 
             if len(iout) > 0:
-                lat[iout] = eab_aacgm_boundary[iout] - (
-                    self.eab.boundary_lat - ocb_lat[iout]) * (
+                lat[iout] = eab_aacgm_boundary[iout] - self.eab.boundary_lat * (
                     eab_aacgm_boundary[iout] / self.eab.boundary_lat)
                 lt[iout] = aacgm_mlt[iout]
 
