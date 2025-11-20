@@ -483,10 +483,7 @@ class OCBoundary(object):
         cust_keys = list(kwargs.keys())
 
         for ckey in cust_keys:
-            if not hasattr(self, ckey):
-                logger.warning(
-                    "Removing unknown selection attribute {:}".format(ckey))
-                del kwargs[ckey]
+            pass
 
         # Adjust the FoM determination for custom inputs
         if min_merit is None:
@@ -505,21 +502,6 @@ class OCBoundary(object):
 
             for ckey in kwargs.keys():
                 test_val = getattr(self, ckey)[self.rec_ind]
-                if kwargs[ckey][0] == "min" and test_val <= kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "mineq" and test_val < kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "equal" and test_val != kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "maxeq" and test_val > kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "max" and test_val >= kwargs[ckey][1]:
-                    good = False
-                    break
 
             # Evaluate the current boundary for quality, using non-optional
             # parameters
