@@ -339,7 +339,6 @@ class VectorData(object):
             and geocentric is supplied
 
         """
-        good_coords = ['magnetic', 'geocentric', 'geodetic']
 
         if self.loc_coord not in good_coords:
             raise ValueError(''.join(['unknown location coordinate: ',
