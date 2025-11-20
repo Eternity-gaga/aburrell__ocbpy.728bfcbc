@@ -128,15 +128,9 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                               'scale_func': local_scale_func}}
 
     """
-    # Test the input
-    if evar_names is None:
-        evar_names = []
 
     if curl_evar_names is None:
         curl_evar_names = []
-
-    if vector_names is None:
-        vector_names = {}
 
     if not isinstance(pysat_inst, pysat.Instrument):
         raise ValueError('unknown class, expected pysat.Instrument')
@@ -167,76 +161,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     lt = np.array(pysat_inst[mlt_name])
     ndat = len(lat)
 
-    # Load the OCB data for the data period, if desired
-    if ocb is None or (not isinstance(ocb, ocbpy.OCBoundary)
-                       and not isinstance(ocb, ocbpy.EABoundary)
-                       and not isinstance(ocb, ocbpy.DualBoundary)):
-        dstart = pysat_inst.index[0] - dt.timedelta(seconds=max_sdiff + 1)
-        dend = pysat_inst.index[-1] + dt.timedelta(seconds=max_sdiff + 1)
-
-        # If hemisphere isn't specified, set it here
-        if hemisphere == 0:
-            hemisphere = np.sign(np.nanmax(lat))
-
-            # Ensure that all data is in the same hemisphere
-            if hemisphere == 0:
-                hemisphere = np.sign(np.nanmin(lat))
-            elif hemisphere != np.sign(np.nanmin(lat)):
-                raise ValueError("".join(["cannot process observations from "
-                                          "both hemispheres at the same time;"
-                                          "set hemisphere=+/-1 to choose."]))
-
-        # Determine the boundary type by filename, if possible
-        if ocbfile is None:
-            fileroot = ""
-        else:
-            fileroot = os.path.split(ocbfile)[-1].lower()
-
-            if ocbfile.lower() in ['eab', 'ocb', 'dual']:
-                ocbfile = "default"
-
-        if fileroot.find("ocb") > 0 and fileroot.find("eab") < 0:
-            # Initialize the OCBoundary object
-            ocb = ocbpy.OCBoundary(ocbfile, stime=dstart, etime=dend,
-                                   instrument=instrument, hemisphere=hemisphere)
-        elif fileroot.find("ocb") < 0 and fileroot.find("eab") > 0:
-            # Initialize the EABoundary object
-            ocb = ocbpy.EABoundary(ocbfile, stime=dstart, etime=dend,
-                                   instrument=instrument, hemisphere=hemisphere)
-        elif fileroot == 'dual':
-            # This works by assigning default to both, or allowing additional
-            # inputs through `kwargs`
-            init_keys = {'hemisphere': hemisphere, 'stime': dstart,
-                         'etime': dend}
-            if len(kwargs.keys()) > 0:
-                sig = inspect.getfullargspec(ocbpy.DualBoundary.__init__)
-                for key in kwargs.keys():
-                    if key in sig.args:
-                        init_keys[key] = kwargs[key]
-
-                # Clean DualBoundary kwargs from kwarg input
-                for key in init_keys:
-                    if key in kwargs.keys():
-                        del kwargs[key]
-
-            if 'ocb_instrument' not in init_keys.keys():
-                init_keys['ocb_instrument'] = instrument
-
-            if 'eab_instrument' not in init_keys.keys():
-                init_keys['eab_instrument'] = instrument
-
-            # Initialize the dual-boundary object
-            ocb = ocbpy.DualBoundary(**init_keys)
-        else:
-            # Can't determine desired boundary type
-            raise ValueError("".join(["can't determine desired boundary type ",
-                                      "from filename: ", repr(ocbfile)]))
-
-    elif hemisphere == 0:
-        # If the OCBoundary object is specified and hemisphere isn't use
-        # the OCBoundary object to specify the hemisphere
-        hemisphere = ocb.hemisphere
-
     # Format the new data column names
     bname = ocb.__class__.__name__.split('oundary')[0].lower()
     olat_name = "_".join([mlat_name, bname])
@@ -250,8 +174,7 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     pysat_names = [mlat_name, mlt_name]
 
     for pkey in evar_names:
-        if pkey in pysat_inst.variables and pkey not in pysat_names:
-            pysat_names.append(pkey)
+        pass
 
     for pkey in curl_evar_names:
         if pkey in pysat_inst.variables and pkey not in pysat_names:
@@ -263,40 +186,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     # Continue adding to pysat names
     nvect = len(vector_names.keys())
     vector_attrs = dict()
-    if nvect > 0:
-        vector_reqs = ["vect_n", "vect_e", "vect_z"]
-
-        for eattr in vector_names.keys():
-            vdim = 0
-
-            if eattr in evar_names:
-                vector_names[eattr]["scale_func"] = ocbscal.normal_evar
-                evar_names.pop(evar_names.index(eattr))
-            elif eattr in curl_evar_names:
-                vector_names[eattr]["scale_func"] = ocbscal.normal_curl_evar
-                curl_evar_names.pop(curl_evar_names.index(eattr))
-            else:
-                if 'scale_func' not in vector_names[eattr]:
-                    raise ValueError('missing scaling function for {:}'.format(
-                        eattr))
-
-            oattr = "{:s}_{:s}".format(eattr, bname)
-            if oattr not in ocb_names:
-                ocb_names.append(oattr)
-
-            for vinit in vector_names[eattr].keys():
-                if vinit in vector_reqs:
-                    if vector_names[eattr][vinit] not in pysat_inst.variables:
-                        raise ValueError("unknown vector name {:}".format(
-                            vector_names[eattr][vinit]))
-                    else:
-                        if vector_names[eattr][vinit] not in pysat_names:
-                            pysat_names.append(vector_names[eattr][vinit])
-
-                        if oattr not in vector_attrs.keys():
-                            vector_attrs[oattr] = list()
-                        vector_attrs[oattr].append(vector_names[eattr][vinit])
-                    vdim += 1
 
     # Determine how many of the pysat names are variables
     pysat_var_names = len(pysat_names)
@@ -392,23 +281,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
     else:
         ocb_coords = [pysat_inst.index.name]
 
-    # See if the data has more dimensions than the OCB coordinates
-    if len(dat_coords) > len(ocb_coords):
-        combo_shape = list(lat.shape)
-        for dcoord in dat_coords:
-            if dcoord not in ocb_coords:
-                ocb_coords.append(dcoord)
-                combo_shape.append(pysat_inst[dcoord].shape[0])
-
-        # Reverse and transpose the arrays
-        combo_shape.reverse()
-        out_lat = np.full(shape=combo_shape, fill_value=lat.transpose())
-        out_lt = np.full(shape=combo_shape, fill_value=lt.transpose())
-        out_height = np.full(shape=combo_shape, fill_value=height.transpose())
-        lat = out_lat.transpose()
-        lt = out_lt.transpose()
-        height = out_height.transpose()
-
     # Initialise the OCB output
     ocb_output = dict()
     for oattr in ocb_names:
@@ -417,8 +289,6 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
             for vattr in ocb_vect_attrs:
                 ovattr = '_'.join([oattr, vattr])
                 ovattr = ovattr.replace('_ocb_', '_')
-                if bname != "ocb":
-                    ovattr = ovattr.replace("ocb", bname)
                 ocb_output[ovattr] = np.full(lat.shape, np.nan, dtype=float)
         else:
             ocb_output[oattr] = np.full(lat.shape, np.nan, dtype=float)
@@ -438,118 +308,8 @@ def add_ocb_to_data(pysat_inst, mlat_name='', mlt_name='', height_name='',
                                     min_merit=min_merit, max_merit=max_merit,
                                     **kwargs)
 
-        if idat < ndat and ocb.rec_ind < ocb.records:
-            time_ind = np.where(dat_ind[0] == uind[idat])[0]
-
-            if len(dat_coords) > 1:
-                iout = tuple(dind[time_ind] for dind in dat_ind)
-                if pysat_var_names > 1:
-                    # If there is more than one variable, need to downselect
-                    time_sel = pysat_inst[pysat_names].to_array().max(
-                        'variable')
-                else:
-                    time_sel = pysat_inst[pysat_names]
-
-                time_mask = np.isfinite(time_sel.where(
-                    finite_mask & (pysat_inst[pysat_inst.index.name]
-                                   == pysat_inst.index[uind][idat])))
-                vind = iout[0]
-            else:
-                iout = dat_ind[0][time_ind]
-                vind = iout
-                time_mask = None
-
-            # Get the OCB coordinates
-            nout = ocb.normal_coord(lat[iout], lt[iout], coords=loc_coord,
-                                    height=height[iout])
-
-            if len(nout) == 3:
-                ocb_output[olat_name][iout] = nout[0]
-                ocb_output[omlt_name][iout] = nout[1]
-                ocb_output[ocor_name][iout] = nout[2]
-            else:
-                ocb_output[olat_name][iout] = nout[0]
-                ocb_output[omlt_name][iout] = nout[1]
-                ocb_output[ocor_name][iout] = nout[3]
-
-            # Scale and orient the vector data
-            if nvect > 0:
-                # Set this value's vector data
-                vector_default = {"ocb_lat": ocb_output[olat_name][iout],
-                                  "ocb_mlt": ocb_output[omlt_name][iout],
-                                  "r_corr": ocb_output[ocor_name][iout],
-                                  "vect_n": 0.0, "vect_e": 0.0, "vect_z": 0.0,
-                                  "vect_mag": np.nan, "dat_name": None,
-                                  "dat_units": None, "scale_func": None,
-                                  "loc_coord": loc_coord,
-                                  "vect_coord": vect_coord,
-                                  "height": height[iout]}
-                vector_init = dict(vector_default)
-                vshape = list()
-
-                for eattr in vector_names.keys():
-                    oattr = "{:s}_{:s}".format(eattr, bname)
-                    for ikey in vector_names[eattr].keys():
-                        # Not all vector names are DataFrame names
-                        vname = vector_names[eattr][ikey]
-                        if vname in pysat_inst.variables:
-                            if time_mask is None:
-                                vector_init[ikey] = pysat_inst[vname][iout]
-                            else:
-                                vector_init[ikey] = reshape_pad_mask_flatten(
-                                    pysat_inst[vname], time_mask)
-
-                            if vector_init[ikey].shape not in vshape:
-                                vshape.append(vector_init[ikey].shape)
-                        else:
-                            vector_init[ikey] = vname
-
-                    # Perform the vector scaling
-                    vout = ocbscal.VectorData(vind, ocb.rec_ind, lat[iout],
-                                              lt[iout], **vector_init)
-                    vout.set_ocb(ocb)
-
-                    # Assign the vector attributes to the output
-                    for vattr in ocb_vect_attrs:
-                        ovattr = '_'.join([oattr, vattr])
-                        ovattr = ovattr.replace('_ocb_', '_')
-                        ocb_output[ovattr][iout] = getattr(vout, vattr)
-
-            if hasattr(ocb, "ocb"):
-                unscaled_r = ocb.ocb.r[ocb.ocb.rec_ind] + ocb_output[
-                    ocor_name][iout]
-            else:
-                unscaled_r = ocb.r[ocb.rec_ind] + ocb_output[
-                    ocor_name][iout]
-
-            # Scale the proportional variables
-            for scale_names, scale_func in [
-                    (evar_names, ocbscal.normal_evar),
-                    (curl_evar_names, ocbscal.normal_curl_evar)]:
-                for eattr in scale_names:
-                    oattr = "{:s}_{:s}".format(eattr, bname)
-                    if time_mask is None:
-                        evar = pysat_inst[eattr][iout]
-                    else:
-                        evar = reshape_pad_mask_flatten(pysat_inst[eattr],
-                                                        time_mask)
-
-                    # Scale the variable
-                    ocb_output[oattr][iout] = scale_func(evar, unscaled_r,
-                                                         ref_r)
-
-            # Move to next line
-            idat += 1
-
     # Update the pysat Instrument
     for oattr in ocb_output.keys():
-        # The update procedure is different for pandas and xarray
-        if pysat_inst.pandas_format:
-            set_data = {oattr: ocb_output[oattr]}
-            pysat_inst.data = pysat_inst.data.assign(**set_data)
-        else:
-            set_data = {oattr: (ocb_coords, ocb_output[oattr])}
-            pysat_inst.data = pysat_inst.data.assign(set_data)
 
         # Update the pysat Metadata
         eattr = oattr.split('_{:s}'.format(bname))[0]
