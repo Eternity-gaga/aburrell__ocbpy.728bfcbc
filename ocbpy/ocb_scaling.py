@@ -487,23 +487,45 @@ class VectorData(object):
 
     @dat_ind.setter
     def dat_ind(self, dat_ind):
+        """Set the data indices while maintaining shape consistency.
+    
+        Parameters
+        ----------
+        dat_ind : int or array-like
+            Data index (zero offset) for the input
+    
+        Notes
+        -----
+        Updates the internal _dat_ind attribute and clears old data if needed.
+        Also ensures shape consistency with other vector attributes.
+        """
         # Set the data indices, and clear old data if needed
-        if not hasattr(self, "dat_ind"):
+        if not hasattr(self, 'dat_ind'):
             self._dat_ind = dat_ind
         else:
             self._dat_ind = dat_ind
 
-            # Test the data and reset if necessary
-            self._test_update_vector_shape()
+            # Test the boundaries and reset if necessary
+            try:
+                self._test_update_vector_shape()
+            except ValueError as verr:
+                if str(verr).find('mismatched dimensions') == 0:
+                    ocbpy.logger.warning(
+                        '{:s}, unsetting vector inputs'.format(str(verr)))
+                    self.lat = np.nan
+                    self.lt = np.nan
+                    self.height = np.nan
 
-            # Test the boundary shape
-            self._test_update_bound_shape()
+                    if self.ocb_ind.shape == ():
+                        self.vshape = dat_ind.shape
 
-            # Reset the calculated boundary data
+                    # Re-test vector shape
+                    self._test_update_vector_shape()
+                else:
+                    raise ValueError(verr)
+
+            # Clear the rest of the data
             self.clear_data()
-
-            # Re-calculate the vector magnitude
-            self.vect_mag = np.nan
         return
 
     @property
