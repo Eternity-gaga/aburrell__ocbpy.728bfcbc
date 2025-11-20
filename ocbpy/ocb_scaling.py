@@ -605,7 +605,7 @@ class VectorData(object):
 
     @height.setter
     def height(self, height):
-        # Set the vector height value and ensure the shape is correct
+        """Set the vector height in km and ensure the shape is correct."""
         self._dat_attr_setter('_height', height)
         return
 
