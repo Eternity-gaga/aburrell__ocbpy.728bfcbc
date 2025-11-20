@@ -481,9 +481,4 @@ def fetch_format_ssj_boundary_files(stime, etime, out_dir=None, rm_temp=True,
     bound_files = format_ssj_boundary_files(csv_files, ref_alt=ref_alt,
                                             method=method)
 
-    # Remove the CSV files, as their data has been processed
-    if rm_temp:
-        for tmp_file in csv_files:
-            os.remove(tmp_file)
-
     return bound_files
