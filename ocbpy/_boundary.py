@@ -821,8 +821,7 @@ class OCBoundary(object):
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
-                                            * np.sin(del_mlt))**2)
+                    + np.sqrt(scale_r**2 - self.r_cent[i]**2)
 
                 # If the radius is negative, set to NaN
                 if len(rad.shape) > 0:
@@ -831,7 +830,7 @@ class OCBoundary(object):
                     rad = np.nan if rad < 0.0 else float(rad)
 
                 # Calculate the latitude of the OCB in AACGM coordinates
-                self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
+                self.aacgm_boundary_lat[i] = self.hemisphere * rad
 
                 # Save the MLT at this time
                 self.aacgm_boundary_mlt[i] = aacgm_mlt
