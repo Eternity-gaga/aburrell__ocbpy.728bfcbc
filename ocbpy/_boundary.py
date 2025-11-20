@@ -1166,23 +1166,28 @@ class DualBoundary(object):
             None of no boundary is set.
 
         """
-
-        # Set the OCB output
-        if hasattr(self.ocb, "aacgm_boundary_lat"):
-            ocb_blat = self.ocb.aacgm_boundary_lat[self.ocb.rec_ind]
-            ocb_bmlt = self.ocb.aacgm_boundary_mlt[self.ocb.rec_ind]
-        else:
-            ocb_blat = None
-            ocb_bmlt = None
-
-        # Set the EAB output
-        if hasattr(self.eab, "aacgm_boundary_lat"):
+        # Initialize return values as None
+        eab_blat = None
+        eab_bmlt = None
+        ocb_blat = None
+        ocb_bmlt = None
+    
+        # Get EAB boundary data if available
+        if (hasattr(self.eab, 'aacgm_boundary_lat') and 
+            hasattr(self.eab, 'aacgm_boundary_mlt') and
+            self.eab.rec_ind >= 0 and 
+            self.eab.rec_ind < len(self.eab.aacgm_boundary_lat)):
             eab_blat = self.eab.aacgm_boundary_lat[self.eab.rec_ind]
             eab_bmlt = self.eab.aacgm_boundary_mlt[self.eab.rec_ind]
-        else:
-            eab_blat = None
-            eab_bmlt = None
-
+    
+        # Get OCB boundary data if available
+        if (hasattr(self.ocb, 'aacgm_boundary_lat') and 
+            hasattr(self.ocb, 'aacgm_boundary_mlt') and
+            self.ocb.rec_ind >= 0 and 
+            self.ocb.rec_ind < len(self.ocb.aacgm_boundary_lat)):
+            ocb_blat = self.ocb.aacgm_boundary_lat[self.ocb.rec_ind]
+            ocb_bmlt = self.ocb.aacgm_boundary_mlt[self.ocb.rec_ind]
+    
         return eab_blat, eab_bmlt, ocb_blat, ocb_bmlt
 
     @property
