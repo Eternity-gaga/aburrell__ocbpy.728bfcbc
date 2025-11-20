@@ -34,10 +34,6 @@ def test_file(filename):
 
     """
 
-    if not path.isfile(filename):
-        ocbpy.logger.warning("name provided is not a file")
-        return False
-
     fsize = path.getsize(filename)
 
     if(fsize > 2.0e9):
