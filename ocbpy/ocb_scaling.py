@@ -835,11 +835,6 @@ class VectorData(object):
         `pole_angle` using spherical trigonometry.
 
         """
-        # When defining vector-pole angles, we will need the vector location in
-        # magnetic coordinates
-        if self.loc_coord != "magnetic":
-            raise ValueError(
-                'need magnetic coordinates to define vector-pole angles')
 
         # Cast inputs as arrays
         self.lt = np.asarray(self.lt)
