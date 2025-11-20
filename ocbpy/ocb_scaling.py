@@ -282,16 +282,20 @@ class VectorData(object):
             Value (any type) to be assigned to attribute specified by name
 
         """
-        # Determine the desired output type
-        out_val = np.asarray(value)
-        type_str = str(out_val.dtype)
-
-        if type_str.find('int') < 0 and type_str.find('float') < 0:
-            out_val = value
-
-        # Use Object to avoid recursion
-        super(VectorData, self).__setattr__(name, out_val)
-        return
+        # Handle special attributes that need validation
+        if name in ['dat_ind', 'ocb_ind', 'lat', 'lt', 'height', 'ocb_lat', 
+                    'ocb_mlt', 'r_corr', 'vect_n', 'vect_e', 'vect_z', 'vect_mag']:
+            # Use the property setters if they exist
+            if hasattr(self.__class__, name):
+                prop = getattr(self.__class__, name)
+                if hasattr(prop, 'fset'):
+                    prop.fset(self, value)
+                    return
+            # Fall back to direct attribute setting
+            object.__setattr__(self, name, value)
+        else:
+            # Standard attribute assignment
+            object.__setattr__(self, name, value)
 
     def _ocb_attr_setter(self, ocb_name, ocb_val):
         """Set OCB attributes.
