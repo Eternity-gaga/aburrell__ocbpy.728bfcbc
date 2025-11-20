@@ -124,35 +124,6 @@ class OCBoundary(object):
     def __init__(self, filename="default", instrument='', hemisphere=1,
                  boundary_lat=74.0, stime=None, etime=None, rfunc=None,
                  rfunc_kwargs=None):
-        # Test the instrument input
-        if not hasattr(instrument, "lower"):
-            logger.error("OCB instrument must be a string [{:}]".format(
-                instrument))
-            self.filename = None
-            self.instrument = None
-        else:
-            self.instrument = instrument.lower()
-
-            # If a filename wanted and not provided, get one
-            if filename is None:
-                self.filename = None
-            elif not hasattr(filename, "lower"):
-                logger.warning("filename is not a string [{:}]".format(
-                    filename))
-                self.filename = None
-            elif filename.lower() == "default":
-                self.filename, self.instrument = get_default_file(
-                    stime, etime, hemisphere, self.instrument)
-            else:
-                self.filename = filename
-
-            # If a filename is available, make sure it is good
-            if self.filename is not None:
-                if not test_file(self.filename):
-                    # If the filename is bad, return an uninitialized object
-                    logger.warning("cannot open OCB file [{:s}]".format(
-                        self.filename))
-                    self.filename = None
 
         # Test the hemisphere input
         if hemisphere not in [1, -1]:
@@ -590,6 +561,9 @@ class OCBoundary(object):
 
         # If needed, convert from geographic to magnetic coordinates
         if coords.lower().find('mag') < 0:
+            aacgm_lat = lat
+            aacgm_mlt = lt
+        else:
             # Convert from lt to longitude
             lon = ocb_time.slt2glon(lt, self.dtime[self.rec_ind])
 
@@ -599,9 +573,6 @@ class OCBoundary(object):
                 method = "|".join([method, coords.upper()])
             aacgm_lat, _, aacgm_mlt = aacgmv2.get_aacgm_coord_arr(
                 lat, lon, height, self.dtime[self.rec_ind], method)
-        else:
-            aacgm_lat = lat
-            aacgm_mlt = lt
 
         # Ensure the correct hemisphere is loaded for this data
         if np.any(np.sign(aacgm_lat) != self.hemisphere):
@@ -821,8 +792,7 @@ class OCBoundary(object):
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
-                                            * np.sin(del_mlt))**2)
+                    + np.sqrt(scale_r**2 - self.r_cent[i]**2)
 
                 # If the radius is negative, set to NaN
                 if len(rad.shape) > 0:
@@ -831,7 +801,7 @@ class OCBoundary(object):
                     rad = np.nan if rad < 0.0 else float(rad)
 
                 # Calculate the latitude of the OCB in AACGM coordinates
-                self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
+                self.aacgm_boundary_lat[i] = self.hemisphere * rad
 
                 # Save the MLT at this time
                 self.aacgm_boundary_mlt[i] = aacgm_mlt
