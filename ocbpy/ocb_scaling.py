@@ -103,51 +103,64 @@ class VectorData(object):
 
     """
 
-    def __init__(self, dat_ind, ocb_ind, lat, lt, height=350.0,
-                 loc_coord='magnetic', ocb_lat=np.nan, ocb_mlt=np.nan,
-                 r_corr=np.nan, vect_n=0.0, vect_e=0.0, vect_z=0.0,
-                 vect_mag=np.nan, vect_coord='magnetic', dat_name=None,
-                 dat_units=None, scale_func=None):
-
-        # Assign the vector data name and units
-        self.dat_name = dat_name
-        self.dat_units = dat_units
-
-        # Assign the data and OCB indices
+    def __init__(self, dat_ind, ocb_ind, lat, lt, height=350.0, loc_coord=
+        'magnetic', ocb_lat=np.nan, ocb_mlt=np.nan, r_corr=np.nan, vect_n=0.0,
+        vect_e=0.0, vect_z=0.0, vect_mag=np.nan, vect_coord='magnetic',
+        dat_name=None, dat_units=None, scale_func=None):
+        """Initialize a VectorData object with measurement and boundary information.
+    
+        Parameters
+        ----------
+        (Parameters are as specified in the class docstring)
+        """
+        # Store input parameters as attributes
         self.dat_ind = dat_ind
         self.ocb_ind = ocb_ind
-
-        # Assign the AACGM vector values, coordinates, and location
-        self.vect_n = vect_n
-        self.vect_e = vect_e
-        self.vect_z = vect_z
         self.lat = lat
         self.lt = lt
         self.height = height
-        self.loc_coord = loc_coord.lower()
-        self.vect_coord = vect_coord.lower()
-        self.vect_mag = vect_mag
-
-        # Test the coordinate systems for valid options
-        self._test_coords()
-
-        # Test the initalization shape and update the vector shapes if needed
-        self._test_update_vector_shape()
-
-        # Assign the OCB vector default values
+        self.loc_coord = loc_coord
         self.ocb_lat = ocb_lat
         self.ocb_mlt = ocb_mlt
         self.r_corr = r_corr
-        self._test_update_bound_shape()
-
-        # Assign the initial OCB vector default values and location, as well as
-        # the default pole locations, relative angles, and quadrants
-        self.clear_data()
-
-        # Assign the vector scaling function
+        self.vect_n = vect_n
+        self.vect_e = vect_e
+        self.vect_z = vect_z
+        self.vect_mag = vect_mag
+        self.vect_coord = vect_coord
+        self.dat_name = dat_name
+        self.dat_units = dat_units
         self.scale_func = scale_func
 
-        return
+        # Initialize other attributes from class docstring
+        self.vshape = ()  # Will be set by _test_update_vector_shape
+        self.unscaled_r = np.nan
+        self.scaled_r = np.nan
+    
+        # Initialize OCB vector components
+        self.ocb_n = np.nan
+        self.ocb_e = np.nan
+        self.ocb_z = np.nan
+        self.ocb_mag = np.nan
+    
+        # Initialize quadrant and pole attributes
+        self.ocb_quad = 0
+        self.vec_quad = 0
+        self.pole_angle = np.nan
+        self.ocb_aacgm_lat = np.nan
+        self.ocb_aacgm_mlt = np.nan
+
+        # Test and update the vector shape
+        self._test_update_vector_shape()
+    
+        # Test and update the boundary shape
+        self._test_update_bound_shape()
+    
+        # Clear/initialize the output data attributes
+        self.clear_data()
+    
+        # Test the coordinate specifications
+        self._test_coords()
 
     def __repr__(self):
         """Provide an evaluatable representation of the VectorData object."""
