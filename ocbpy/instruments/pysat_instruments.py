@@ -658,7 +658,7 @@ def add_ocb_to_metadata(pysat_inst, ocb_name, pysat_name, overwrite=False,
 
     bname = ""
     for bkey in ocb_name.split("_"):
-        if len(bkey) > 0 and bkey in bound_desc.keys():
+        if bkey in bound_desc.keys() and len(bkey) > 0:
             bname = bkey
             break
 
@@ -673,7 +673,7 @@ def add_ocb_to_metadata(pysat_inst, ocb_name, pysat_name, overwrite=False,
 
     else:
         if pysat_name not in pysat_inst.meta.data.index:
-            name = (bextra + ocb_name.split("_{:s}".format(bname))[0]).replace(
+            name = (ocb_name.split("_{:s}".format(bname))[0] + bextra).replace(
                 "_", " ")
             new_meta = {pysat_inst.meta.labels.fill_val: np.nan,
                         pysat_inst.meta.labels.name: name,
