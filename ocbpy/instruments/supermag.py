@@ -240,20 +240,8 @@ def load_supermag_ascii_data(filename):
         n = -1
         for line in f.readlines():
             if hflag:
-                # Fill the header list
-                header.append(line)
-                if line.find("=========================================") >= 0:
-                    hflag = False
-            else:
                 # Fill the output dictionary
                 if n < 0:
-                    # This is a date line
-                    n = 0
-                    lsplit = np.array(line.split(), dtype=int)
-                    dtime = dt.datetime(lsplit[0], lsplit[1], lsplit[2],
-                                        lsplit[3], lsplit[4], lsplit[5])
-                    snum = lsplit[-1]
-                else:
                     lsplit = line.split()
 
                     if len(lsplit) == 2:
@@ -287,6 +275,18 @@ def load_supermag_ascii_data(filename):
                         if n == snum:
                             n = -1
                             ind = {"SMU": fill_val, "SML": fill_val}
+                else:
+                    # This is a date line
+                    n = 0
+                    lsplit = np.array(line.split(), dtype=int)
+                    dtime = dt.datetime(lsplit[0], lsplit[1], lsplit[2],
+                                        lsplit[3], lsplit[4], lsplit[5])
+                    snum = lsplit[-1]
+            else:
+                # Fill the header list
+                header.append(line)
+                if line.find("=========================================") >= 0:
+                    hflag = False
 
     # If no data was found, this may not be the correct type of file
     if hflag:
