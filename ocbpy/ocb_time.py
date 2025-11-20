@@ -386,13 +386,18 @@ def glon2slt(glon, dtime):
         Solar local time in hours, ranging from 0 up to 24 hours
 
     """
-
-    # Calculate the longitude in degrees
-    slt = deg2hr(glon) + datetime2hr(dtime)
-
-    # Ensure the local time is between 0 and 24 h
+    # Convert longitude from degrees to hours
+    lon_hr = deg2hr(glon)
+    
+    # Get universal time in hours
+    uth = datetime2hr(dtime)
+    
+    # Calculate solar local time
+    slt = uth + lon_hr
+    
+    # Ensure SLT is within 0-24 hours
     slt = fix_range(slt, 0.0, 24.0)
-
+    
     return slt
 
 
