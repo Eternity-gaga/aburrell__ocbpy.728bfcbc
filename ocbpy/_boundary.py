@@ -478,60 +478,66 @@ class OCBoundary(object):
         (`min_fom`) or less than or equal to the specified maximum (`max_fom`)
 
         """
-
-        # Check the custom kwargs
-        cust_keys = list(kwargs.keys())
-
-        for ckey in cust_keys:
-            if not hasattr(self, ckey):
-                logger.warning(
-                    "Removing unknown selection attribute {:}".format(ckey))
-                del kwargs[ckey]
-
-        # Adjust the FoM determination for custom inputs
-        if min_merit is None:
-            min_merit = self.min_fom
-
-        if max_merit is None:
-            max_merit = self.max_fom
-
-        # Incriment forward from previous boundary
-        self.rec_ind += 1
-
-        while self.rec_ind < self.records:
-            # Evaluate the current boundary for quality, using optional
-            # parameters
-            good = True
-
-            for ckey in kwargs.keys():
-                test_val = getattr(self, ckey)[self.rec_ind]
-                if kwargs[ckey][0] == "min" and test_val <= kwargs[ckey][1]:
-                    good = False
+        # Start from current index + 1
+        start_ind = self.rec_ind + 1 if self.rec_ind >= 0 else 0
+    
+        # If no records, set index beyond range
+        if self.records == 0:
+            self.rec_ind = 0
+            return
+    
+        # Set the merit range
+        min_fom = self.min_fom if min_merit is None else min_merit
+        max_fom = self.max_fom if max_merit is None else max_merit
+    
+        # Check each record from start_ind onward
+        for i in range(start_ind, self.records):
+            # Check figure of merit if available
+            if self.fom is not None:
+                if not (min_fom <= self.fom[i] <= max_fom):
+                    continue
+                
+            # Check additional criteria from kwargs
+            good_record = True
+            for key, (op, val) in kwargs.items():
+                if not hasattr(self, key):
+                    logger.warning(f"Unknown attribute {key} in selection criteria")
+                    good_record = False
                     break
-                elif kwargs[ckey][0] == "mineq" and test_val < kwargs[ckey][1]:
-                    good = False
+                
+                attr_val = getattr(self, key)[i]
+            
+                if op == 'max':
+                    if not (attr_val < val):
+                        good_record = False
+                        break
+                elif op == 'min':
+                    if not (attr_val > val):
+                        good_record = False
+                        break
+                elif op == 'maxeq':
+                    if not (attr_val <= val):
+                        good_record = False
+                        break
+                elif op == 'mineq':
+                    if not (attr_val >= val):
+                        good_record = False
+                        break
+                elif op == 'equal':
+                    if not (attr_val == val):
+                        good_record = False
+                        break
+                else:
+                    logger.warning(f"Unknown operator {op} in selection criteria")
+                    good_record = False
                     break
-                elif kwargs[ckey][0] == "equal" and test_val != kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "maxeq" and test_val > kwargs[ckey][1]:
-                    good = False
-                    break
-                elif kwargs[ckey][0] == "max" and test_val >= kwargs[ckey][1]:
-                    good = False
-                    break
-
-            # Evaluate the current boundary for quality, using non-optional
-            # parameters
-            if good:
-                test_val = self.fom[self.rec_ind]
-                if test_val >= min_merit and test_val <= max_merit:
-                    return
-
-            # Cycle to next boundary
-            self.rec_ind += 1
-
-        return
+                
+            if good_record:
+                self.rec_ind = i
+                return
+            
+        # If no good record found, set index beyond range
+        self.rec_ind = self.records
 
     def normal_coord(self, lat, lt, coords='magnetic', height=350.0,
                      method='ALLOWTRACE'):
