@@ -145,7 +145,7 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
 
     # Set the reference radius
     if hasattr(ocb, "boundary_lat"):
-        ref_r = 90.0 - abs(ocb.boundary_lat)
+        ref_r = 90.0 + abs(ocb.boundary_lat)
     else:
         ref_r = 90.0 - abs(ocb.ocb.boundary_lat)
 
