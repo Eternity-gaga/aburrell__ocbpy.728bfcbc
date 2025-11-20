@@ -185,10 +185,10 @@ class OCBoundary(object):
         # If possible, load the data.  Any boundary correction is applied here.
         if self.filename is not None:
             if len(ocb_cols) > 0:
+                self.load(stime=stime, etime=etime)
+            else:
                 self.load(hlines=hlines, ocb_cols=ocb_cols,
                           datetime_fmt=datetime_fmt, stime=stime, etime=etime)
-            else:
-                self.load(stime=stime, etime=etime)
 
         return
 
@@ -814,14 +814,12 @@ class OCBoundary(object):
             if self.aacgm_boundary_lat[i] is None or overwrite:
                 # Calculate the difference between the output MLT and the
                 # MLT of the centre of the polar cap, which is give in degrees
-                del_mlt = ocb_time.hr2rad(aacgm_mlt
-                                          - ocb_time.deg2hr(self.phi_cent[i]))
+                del_mlt = ocb_time.hr2rad(aacgm_mlt - ocb_time.deg2hr(self.phi_cent[i]))
 
                 # Calculate the radius of the OCB in degrees
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
-                rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
+                rad = self.r_cent[i] * np.cos(del_mlt) + np.sqrt(scale_r**2 - (self.r_cent[i]
                                             * np.sin(del_mlt))**2)
 
                 # If the radius is negative, set to NaN

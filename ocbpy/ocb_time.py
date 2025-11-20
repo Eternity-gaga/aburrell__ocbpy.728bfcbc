@@ -15,6 +15,17 @@ import ocbpy
 
 
 def get_datetime_fmt_len(datetime_fmt):
+
+    # Start by setting the base length.  This accounts for any non-datetime
+    # directives in the string length.
+    str_len = len(datetime_fmt)
+
+    # Each of the directives have character lengths that they fill.  Add the
+    # appropriate number of spaces.
+    add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
+               '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
+
+    return str_len
     """Get the lenght of a string line needed for a specific datetime format.
 
     Parameters
@@ -33,20 +44,9 @@ def get_datetime_fmt_len(datetime_fmt):
 
     """
 
-    # Start by setting the base length.  This accounts for any non-datetime
-    # directives in the string length.
-    str_len = len(datetime_fmt)
-
-    # Each of the directives have character lengths that they fill.  Add the
-    # appropriate number of spaces.
-    add_len = {'%a': 1, '%A': 10, '%b': 1, '%B': 8, '%Y': 2, '%f': 4, '%z': 3,
-               '%Z': 1, '%j': 1, '%c': 22, '%x': 8, '%X': 7}
-
     for dt_dir in add_len.keys():
         if datetime_fmt.find(dt_dir) >= 0:
             str_len += add_len[dt_dir]
-
-    return str_len
 
 
 def year_soy_to_datetime(yyyy, soy):
@@ -65,26 +65,17 @@ def year_soy_to_datetime(yyyy, soy):
         datetime object
 
     """
-
-    # Calcuate doy, hour, min, seconds of day
-    ss = soy / 86400.0
-    ddd = np.floor(ss)
-
-    ss = (soy - ddd * 86400.0) / 3600.0
-    hh = np.floor(ss)
-
-    ss = (soy - ddd * 86400.0 - hh * 3600.0) / 60.0
-    mm = np.floor(ss)
-
-    ss = soy - ddd * 86400.0 - hh * 3600.0 - mm * 60.0
-
-    # Define format
-    stime = "{:d}-{:.0f}-{:.0f}-{:.0f}-{:.0f}".format(yyyy, ddd + 1, hh, mm,
-                                                      ss)
-
-    # Convert to datetime
-    dtime = dt.datetime.strptime(stime, "%Y-%j-%H-%M-%S")
-
+    # Create a datetime object for January 1st of the given year
+    base_date = dt.datetime(yyyy, 1, 1, 0, 0, 0)
+    
+    # Split the seconds into whole seconds and microseconds
+    whole_seconds = int(soy)
+    microseconds = int((soy - whole_seconds) * 1e6)
+    
+    # Add the seconds to the base date
+    dtime = base_date + dt.timedelta(seconds=whole_seconds, 
+                                    microseconds=microseconds)
+    
     return dtime
 
 
