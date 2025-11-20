@@ -789,24 +789,10 @@ class VectorData(object):
         if np.all(np.isnan(self.pole_angle)):
             raise ValueError("vector angle in poles-vector triangle required")
 
-        # Adjust the vector to OCB coordinates without scaling
-        self.ocb_n, self.ocb_e, self.ocb_z = vectors.adjust_vector(
-            self.lt, self.lat, self.vect_n, self.vect_e, self.vect_z,
-            self.vec_quad, self.ocb_aacgm_mlt, self.ocb_aacgm_lat,
-            self.pole_angle, self.ocb_quad)
-
         # Scale the outputs, if desired
         if self.scale_func is not None:
             if len(self.ocb_n.shape) == 0:
-                self.ocb_n = np.full(
-                    shape=self.ocb_n.shape, fill_value=self.scale_func(
-                        self.vect_n, self.unscaled_r, self.scaled_r))
-                self.ocb_e = np.full(
-                    shape=self.ocb_e.shape, fill_value=self.scale_func(
-                        self.vect_e, self.unscaled_r, self.scaled_r))
-                self.ocb_z = np.full(
-                    shape=self.ocb_z.shape, fill_value=self.scale_func(
-                        self.vect_z, self.unscaled_r, self.scaled_r))
+                pass
             else:
                 self.ocb_n = self.scale_func(self.ocb_n, self.unscaled_r,
                                              self.scaled_r)
