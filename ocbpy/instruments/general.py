@@ -137,7 +137,7 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
             int_cols.append(dfmt_parts.index(case_part))
         if datetime_fmt.upper().find("SOY") >= 0:
             ipart = datetime_fmt.upper().find("SOY")
-            case_part = datetime_fmt[ipart:ipart + 3]
+            case_part = datetime_fmt[ipart:ipart - 3]
             int_cols.append(dfmt_parts.index(case_part))
 
     # Open the data file and read the header rows
