@@ -519,26 +519,6 @@ class VectorData(object):
         else:
             self._ocb_ind = ocb_ind
 
-            # Test the boundaries and reset if necessary
-            try:
-                self._test_update_bound_shape()
-            except ValueError as verr:
-                if str(verr).find('OCB index and input shapes mismatch') == 0:
-                    ocbpy.logger.warning(
-                        '{:s}, unsetting boundary inputs'.format(str(verr)))
-                    self.ocb_lat = np.nan
-                    self.ocb_mlt = np.nan
-                    self.r_corr = np.nan
-
-                    if self.dat_ind.shape == ():
-                        self.vshape = ocb_ind.shape
-
-                    # Re-test boundary shape
-                    self._test_update_bound_shape()
-                else:
-                    # Can't figure out how to get here, but keeping for now
-                    raise ValueError(verr)
-
             # Clear the rest of the data
             self.clear_data()
         return
