@@ -599,6 +599,7 @@ class VectorData(object):
         return
 
     @property
+    @property
     def height(self):
         """Vector in km."""
         return self._height
