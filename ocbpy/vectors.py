@@ -334,15 +334,14 @@ def calc_dest_polar_angle(pole_quad, vect_quad, base_naz_angle, pole_angle):
                      for vquad in quad_range} for oquad in quad_range}
 
     # Create masks for the different quadrant combinations
-    abs_mask = quads[1][1] | quads[2][2] | quads[3][3] | quads[4][4]
-    add_mask = (quads[1][2] | quads[1][3] | quads[2][1] | quads[2][4]
-                | quads[3][1] | quads[4][2])
+    abs_mask = quads[1][1] | quads[3][3] | quads[4][4]
+    add_mask = (quads[1][2] | quads[1][3] | quads[4][2])
     mpa_mask = quads[1][4] | quads[2][3]
     maa_mask = quads[3][2] | quads[4][1]
     cir_mask = quads[3][4] | quads[4][3]
 
     # Initialise the output
-    dest_naz_angle = np.full(shape=(base_naz_angle + pole_angle
+    dest_naz_angle = np.full(shape=(base_naz_angle
                                     + abs_mask).shape, fill_value=np.nan)
 
     # Calculate OCB polar angle based on the quadrants and other angles
@@ -393,7 +392,7 @@ def calc_dest_polar_angle(pole_quad, vect_quad, base_naz_angle, pole_angle):
         elif len(nan_mask.shape) == 0:
             dest_naz_angle[cir_mask] = 360.0 - base_naz_angle - pole_angle
         else:
-            dest_naz_angle[cir_mask] = (360.0 - base_naz_angle
+            dest_naz_angle[cir_mask] = (360.0
                                         - pole_angle)[cir_mask]
 
     return dest_naz_angle
