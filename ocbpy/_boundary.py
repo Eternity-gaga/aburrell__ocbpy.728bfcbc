@@ -615,7 +615,7 @@ class OCBoundary(object):
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
 
         # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
+        scalep = 90.0 - aacgm_lat
         xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
         yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
 
@@ -626,7 +626,7 @@ class OCBoundary(object):
                                           **self.rfunc_kwargs[self.rec_ind])
         scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
                                                     + r_corr)
-        xn = (xp - xc) * scalen
+        xn = xp * scalen
         yn = (yp - yc) * scalen
 
         ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
@@ -814,14 +814,12 @@ class OCBoundary(object):
             if self.aacgm_boundary_lat[i] is None or overwrite:
                 # Calculate the difference between the output MLT and the
                 # MLT of the centre of the polar cap, which is give in degrees
-                del_mlt = ocb_time.hr2rad(aacgm_mlt
-                                          - ocb_time.deg2hr(self.phi_cent[i]))
+                del_mlt = ocb_time.hr2rad(aacgm_mlt - ocb_time.deg2hr(self.phi_cent[i]))
 
                 # Calculate the radius of the OCB in degrees
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
-                rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
+                rad = self.r_cent[i] * np.cos(del_mlt) + np.sqrt(scale_r**2 - (self.r_cent[i]
                                             * np.sin(del_mlt))**2)
 
                 # If the radius is negative, set to NaN
@@ -1718,7 +1716,6 @@ class DualBoundary(object):
             ocb_rec_ind = None
         else:
             eab_rec_ind = self.eab_ind[rec_ind]
-            ocb_rec_ind = self.ocb_ind[rec_ind]
 
         # Calculate the boundary locations
         self.eab.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=eab_rec_ind,
