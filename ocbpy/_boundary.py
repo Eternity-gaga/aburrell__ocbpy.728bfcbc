@@ -1192,21 +1192,29 @@ class DualBoundary(object):
 
     @rec_ind.setter
     def rec_ind(self, rec_ind):
-        # Set the record index, and cycle the sub-class boundary indices
+        """Set the current record index for the dual boundary and update EAB/OCB indices.
+    
+        Parameters
+        ----------
+        rec_ind : int
+            New record index to set
+        
+        Notes
+        -----
+        Updates both EAB and OCB record indices to match the dual boundary index
+        """
+        if self.records == 0:
+            self._rec_ind = -1
+            return
+        
+        if rec_ind < 0 or rec_ind >= self.records:
+            self._rec_ind = -1
+            return
+        
         self._rec_ind = rec_ind
-
-        if rec_ind < 0:
-            self.ocb.rec_ind = rec_ind
-            self.eab.rec_ind = rec_ind
-        elif rec_ind >= self.records:
-            del_ind = self.records - rec_ind
-            self.ocb.rec_ind = self.ocb.records + del_ind
-            self.eab.rec_ind = self.eab.records + del_ind
-        else:
-            self.ocb.rec_ind = self.ocb_ind[rec_ind]
+        if self.eab_ind is not None and self.ocb_ind is not None:
             self.eab.rec_ind = self.eab_ind[rec_ind]
-
-        return
+            self.ocb.rec_ind = self.ocb_ind[rec_ind]
 
     def set_good_ind(self, ocb_min_merit=None, ocb_max_merit=None,
                      ocb_kwargs=None, eab_min_merit=None, eab_max_merit=None,
