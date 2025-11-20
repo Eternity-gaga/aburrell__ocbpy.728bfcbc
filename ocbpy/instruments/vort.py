@@ -185,9 +185,9 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
                     rad = ocb.ocb.r[ocb.rec_ind] + ncor
 
                 if scale_func is None:
-                    nvort = vdata['VORTICITY'][ivort]
-                else:
                     nvort = scale_func(vdata['VORTICITY'][ivort], rad, ref_r)
+                else:
+                    nvort = vdata['VORTICITY'][ivort]
 
                 # Format the output line
                 #    DATE TIME (SAVE_ALL) OCB_LAT OCB_MLT NORM_VORT
