@@ -152,7 +152,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
     try:
         if year is not None and soy is not None:
-            dtime = year_soy_to_datetime(year, soy)
+            pass
         else:
             if yyddd is not None:
                 ddate = yyddd_to_date(yyddd)
@@ -160,7 +160,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
                 # Ensure that the datetime format contains current date format
                 if datetime_fmt.find("%Y-%m-%d") < 0:
-                    ifmt = datetime_fmt.upper().find("YYDDD")
                     if ifmt >= 0:
                         old_fmt = datetime_fmt[ifmt:ifmt + 5]
                         datetime_fmt = datetime_fmt.replace(old_fmt,
@@ -177,8 +176,6 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                         datetime_fmt = datetime_fmt[:time_loc]
             else:
                 str_time = "{:s} {:s}".format(date, tod)
-
-            dtime = dt.datetime.strptime(str_time, datetime_fmt)
 
             if sod is not None:
                 # Add the seconds of day to dtime
@@ -254,10 +251,10 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     """
 
     lt = np.asarray(lt)
-    lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
+    lon = 15.0 * lt  # 180 deg/12 hr = 15 deg/hr
 
     # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
+    if min_deg - max_deg < 360.0:
         min_deg = max_deg - 360.0
         ocbpy.logger.warning(
             "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
@@ -356,17 +353,15 @@ def slt2glon(slt, dtime):
         Geographic longitude in degrees, ranging from -180 to 360
 
     """
-
-    # Calculate universal time of day in hours
+    # Convert datetime to hours of day (UT)
     uth = datetime2hr(dtime)
-
-    # Calculate the longitude in degrees
-    slt = np.asarray(slt)
-    glon = hr2deg(slt - uth)
-
-    # Ensure the longitude is not at or above 360 or at or below -180
-    glon = fix_range(glon, -180.0, 360.0, 360.0)
-
+    
+    # Calculate longitude in degrees
+    glon = (np.asarray(slt) - uth) * 15.0
+    
+    # Ensure longitude is within -180 to 360 degrees
+    glon = fix_range(glon, -180.0, 360.0)
+    
     return glon
 
 
@@ -426,7 +421,7 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Determine the allowable range
     if val_range is None:
-        val_range = max_val - min_val
+        pass
 
     # Test input to ensure the value range is greater than zero
     if val_range <= 0.0:
@@ -441,9 +436,6 @@ def fix_range(values, min_val, max_val, val_range=None):
         ibad = (np.greater_equal(fixed_vals, max_val,
                                  where=~np.isnan(fixed_vals))
                 & ~np.isnan(fixed_vals))
-
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
         ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
