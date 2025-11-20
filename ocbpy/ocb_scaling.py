@@ -987,8 +987,8 @@ class VectorData(object):
 
         return
 
-    def update_vect_coords_to_mag(self, dtimes, hemisphere,
-                                  trace_method='ALLOWTRACE'):
+    def update_vect_coords_to_mag(self, dtimes, hemisphere, trace_method=
+        'ALLOWTRACE'):
         """Convert geographic vector components into AAGGMV2 coordinates.
 
         Parameters
@@ -1005,108 +1005,57 @@ class VectorData(object):
         This follows the procedure in `set_ocb`, and is complicated to reverse.
 
         """
-        dtime = None
-
         if self.vect_coord != "magnetic":
-            # Need the geographic and magnetic locations
-            if self.loc_coord == 'magnetic':
-                # Assign the magnetic location
-                mag_lt = np.asarray(self.lt)
-                mag_lat = np.asarray(self.lat)
-
-                # Calculate the geographic location
-                self.update_loc_coords(dtimes, coord=self.vect_coord,
-                                       trace_method=trace_method)
-                geo_lt = np.asarray(self.lt)
-                geo_lat = np.asarray(self.lat)
-
-                # Re-assign the location values
-                self.lt = np.asarray(mag_lt)
-                self.lat = np.asarray(mag_lat)
-                self.loc_coord = 'magnetic'
+            # Ensure the data is shaped correctly
+            if len(self.vect_n.shape) == 0 and len(self.vect_e.shape) == 0 and len(self.vect_z.shape) == 0:
+                if hasattr(dtimes, 'year'):
+                    # Single time and vector
+                    dtime = dtimes
+                else:
+                    # Multiple times, single vector
+                    self.vect_n = np.full(shape=len(dtimes), fill_value=self.vect_n)
+                    self.vect_e = np.full(shape=len(dtimes), fill_value=self.vect_e)
+                    self.vect_z = np.full(shape=len(dtimes), fill_value=self.vect_z)
             else:
-                # Assign the geographic location
-                geo_lt = np.asarray(self.lt)
-                geo_lat = np.asarray(self.lat)
+                if hasattr(dtimes, 'year'):
+                    # Single time, multiple vectors
+                    dtime = dtimes
+                else:
+                    # Multiple times and vectors
+                    if len(dtimes) != len(self.vect_n) or len(dtimes) != len(self.vect_e):
+                        raise ValueError('mismatched time and vector inputs')
 
-                # Update the location coordiantes to be magnetic
-                self.update_loc_coords(dtimes, trace_method=trace_method)
-                mag_lt = np.asarray(self.lt)
-                mag_lat = np.asarray(self.lat)
-
-            # Exit if the magnetic coordinates can't be calculated
-            if np.all(np.isnan(mag_lat)) or np.all(np.isnan(mag_lt)):
-                return
-
-            # Ensure the geographic and magnetic coordinates are the same shape
-            if geo_lt.shape != mag_lt.shape:
-                if len(geo_lt.shape) == 0:
-                    # The geographic values are singlular, expand them
-                    geo_lt = np.full(shape=mag_lt.shape, fill_value=geo_lt)
-                    geo_lat = np.full(shape=mag_lt.shape, fill_value=geo_lat)
-                elif len(mag_lt.shape) == 0:
-                    # The magnetic values are singular, expend them
-                    mag_lt = np.full(shape=geo_lt.shape, fill_value=mag_lt)
-                    mag_lat = np.full(shape=geo_lt.shape, fill_value=mag_lat)
-
-            # Determine if the time input is list-like
-            if hasattr(dtimes, 'year'):
-                dtime = dtimes
-
-            # Set the AACGM coordinates of the geographic pole
+            # Prepare conversion method
             methods = [trace_method]
             if self.vect_coord == "geocentric":
                 methods.append(self.vect_coord.upper())
-            methods.append("A2G")
+            methods.append("G2A")
 
-            if dtime is None:
-                mag_pole_glat = list()
-                mag_pole_slt = list()
-                method = '|'.join(methods)
-                for i, val in enumerate(dtimes):
-                    # Get the geographic pole lat and lon
-                    out = aacgmv2.convert_latlon(
-                        hemisphere * 90.0, 0.0, self.height[i], val, method)
-
-                    # Save the SLT and latitude
-                    mag_pole_slt.append(ocb_time.glon2slt(out[1], val))
-                    mag_pole_glat.append(out[0])
+            # Convert vector components
+            if hasattr(dtimes, 'year'):
+                # Single time case
+                vect_n, vect_e, vect_z = aacgmv2.convert_vectors_arr(
+                    self.vect_n, self.vect_e, self.vect_z,
+                    self.lat, self.lt, self.height, dtime, "|".join(methods))
             else:
-                mag_pole_glat, mag_pole_lon, _ = aacgmv2.convert_latlon(
-                    hemisphere * 90.0, 0.0, self.height, dtime,
-                    method_code='|'.join(methods))
-                mag_pole_slt = ocb_time.glon2slt(mag_pole_lon, dtime)
+                # Multiple time case
+                vect_n = []
+                vect_e = []
+                vect_z = []
+                for i, dt in enumerate(dtimes):
+                    n, e, z = aacgmv2.convert_vectors_arr(
+                        self.vect_n[i], self.vect_e[i], self.vect_z[i],
+                        self.lat[i], self.lt[i], self.height[i], dt, "|".join(methods))
+                    vect_n.append(n)
+                    vect_e.append(e)
+                    vect_z.append(z)
 
-            mag_pole_glat = np.asarray(mag_pole_glat)
-            mag_pole_slt = np.asarray(mag_pole_slt)
-
-            # Get the angle at the data vector appended by the AACGM and
-            # geographic poles
-            pole_angle = vectors.calc_vec_pole_angle(
-                geo_lt, geo_lat, mag_pole_slt, mag_pole_glat)
-
-            # Set the pole and vector quadrants
-            if np.any(~np.isnan(pole_angle)):
-                pole_quad = vectors.define_pole_quadrants(geo_lt, mag_pole_slt,
-                                                          pole_angle)
-                vect_quad = vectors.define_vect_quadrants(self.vect_n,
-                                                          self.vect_e)
-
-            # Adjust the geographic vector to AACGM coordinates
-            mag_n, mag_e, mag_z = vectors.adjust_vector(
-                mag_lt, mag_lat, self.vect_n, self.vect_e, self.vect_z,
-                vect_quad, mag_pole_slt, mag_pole_glat, pole_angle, pole_quad)
-
-            # Assign the new vector data and coordinate specification
-            self.vect_n = np.asarray(mag_n)
-            self.vect_e = np.asarray(mag_e)
-            self.vect_z = np.asarray(mag_z)
+            # Update vector components and coordinate system
+            self.vect_n = np.asarray(vect_n)
+            self.vect_e = np.asarray(vect_e)
+            self.vect_z = np.asarray(vect_z)
             self.vect_coord = "magnetic"
-
-            # Re-calculate the vector magnitude
-            self.vect_mag = np.nan
-
-        return
+            self.vect_mag = np.nan  # Reset magnitude since components changed
 
 
 def normal_evar(evar, unscaled_r, scaled_r):
