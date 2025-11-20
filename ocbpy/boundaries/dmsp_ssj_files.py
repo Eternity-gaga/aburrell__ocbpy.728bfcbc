@@ -118,7 +118,6 @@ def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None,
 
     # Parse the output and retrieve files from the zip archive
     sys.stdout = sys.__stdout__
-    sys.stderr = sys.__stderr__
     zen_msg = zenodo_io.getvalue()
     zen_split = zen_msg.split()
 
@@ -138,9 +137,6 @@ def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None,
         zip_name = os.path.split(zen_split[link_ind])
         while zip_name[-1].find(".zip") <= 0:
             zip_name = os.path.split(zip_name[0])
-
-        # Set the archive name
-        archive_name = os.path.join(out_dir, zip_name[-1])
     except (ValueError, IndexError):
         raise IOError('unable to identify zenodo archive: {:}'.format(zen_msg))
 
@@ -155,7 +151,6 @@ def fetch_ssj_boundary_files(stime=None, etime=None, out_dir=None,
         if get_all:
             # If all boundaries are desired, extract all
             zref.extractall(out_dir)
-            out_files = [os.path.join(out_dir, fname) for fname in namelist]
         else:
             # Otherwise, extract files for the desired satellites and times
             out_files = list()
