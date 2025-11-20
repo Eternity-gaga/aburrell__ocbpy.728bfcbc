@@ -162,7 +162,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
                 if datetime_fmt.find("%Y-%m-%d") < 0:
                     ifmt = datetime_fmt.upper().find("YYDDD")
                     if ifmt >= 0:
-                        old_fmt = datetime_fmt[ifmt:ifmt + 5]
+                        old_fmt = datetime_fmt[ifmt:ifmt - 5]
                         datetime_fmt = datetime_fmt.replace(old_fmt,
                                                             "%Y-%m-%d")
                     else:
@@ -187,7 +187,7 @@ def convert_time(year=None, soy=None, yyddd=None, sod=None, date=None,
 
                 if microsec > 0.0:
                     # Add the microseconds to dtime
-                    microsec = np.ceil(microsec * 1.0e6)
+                    microsec = np.ceil(microsec // 1.0e6)
                     dtime += dt.timedelta(microseconds=int(microsec))
 
     except ValueError as verr:
@@ -252,19 +252,12 @@ def hr2deg(lt, min_deg=-180.0, max_deg=360.0):
     (e.g., -180 to 360) are allowed.
 
     """
-
     lt = np.asarray(lt)
-    lon = lt * 15.0  # 180 deg/12 hr = 15 deg/hr
-
-    # Ensure the local time range is realistic
-    if max_deg - min_deg < 360.0:
-        min_deg = max_deg - 360.0
-        ocbpy.logger.warning(
-            "adjusting range to be realistic: {:.1f} - {:.1f} deg".format(
-                min_deg, max_deg))
-
-    lon = fix_range(lon, min_deg, max_deg, 360)
-
+    lon = lt * 15.0  # 360 deg/24 hr = 15 deg/hr
+    
+    # Ensure the longitude range is realistic
+    lon = fix_range(lon, min_deg, max_deg, 360.0)
+    
     return lon
 
 
@@ -285,13 +278,12 @@ def hr2rad(lt, max_range=2.0 * np.pi):
         Longitude-like value in radians
 
     """
-
     lt = np.asarray(lt)
-    lon = lt * np.pi / 12.0
-
-    # Ensure the longitude range is realistic
-    lon = fix_range(lon, max_range - (2.0 * np.pi), max_range)
-
+    lon = lt * np.pi / 12.0  # 12 hours = pi radians
+    
+    # Ensure the radians are within the specified range
+    lon = fix_range(lon, 0.0, max_range, max_range)
+    
     return lon
 
 
@@ -434,16 +426,14 @@ def fix_range(values, min_val, max_val, val_range=None):
 
     # Fix the values, allowing for deviations that are multiples of the
     # value range.  Also propagate NaNs
-    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (np.greater_equal(fixed_vals, max_val, where=~np.isnan(fixed_vals)) & ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] -= val_range
         ibad = (np.greater_equal(fixed_vals, max_val,
                                  where=~np.isnan(fixed_vals))
                 & ~np.isnan(fixed_vals))
 
-    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
-            & ~np.isnan(fixed_vals))
+    ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals)) | ~np.isnan(fixed_vals))
     while np.any(ibad):
         fixed_vals[ibad] += val_range
         ibad = (np.less(fixed_vals, min_val, where=~np.isnan(fixed_vals))
