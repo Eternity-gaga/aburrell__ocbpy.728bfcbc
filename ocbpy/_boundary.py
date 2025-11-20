@@ -357,7 +357,6 @@ class OCBoundary(object):
         ldtype = [(k, float) if k != "num_sectors" else (k, int) for k in cols]
 
         if "soy" in cols and "year" in cols:
-            dflag = 0
             ldtype[cols.index('year')] = ('year', int)
         elif "date" in cols and "time" in cols:
             dflag = 1
@@ -371,7 +370,6 @@ class OCBoundary(object):
         # Read the OCB data
         odata = np.rec.array(np.genfromtxt(self.filename, skip_header=hlines,
                                            dtype=ldtype))
-        oname = list(odata.dtype.names)
 
         # Load the data into the OCBoundary object
         #
@@ -382,7 +380,7 @@ class OCBoundary(object):
         if stime is None and etime is None:
             itime = np.arange(0, odata.shape[0], 1)
         else:
-            itime = list()
+            pass
 
         for i in range(odata.shape[0]):
             year = odata.year[i] if dflag == 0 else None
@@ -434,7 +432,7 @@ class OCBoundary(object):
 
         # Set the boundary function keyword inputs
         if self.rfunc_kwargs is None:
-            self.rfunc_kwargs = np.full(shape=self.records, fill_value={})
+            pass
         elif isinstance(self.rfunc_kwargs, dict):
             self.rfunc_kwargs = np.full(shape=self.records,
                                         fill_value=self.rfunc_kwargs)
