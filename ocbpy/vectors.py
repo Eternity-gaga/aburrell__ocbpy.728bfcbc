@@ -134,10 +134,10 @@ def calc_vec_pole_angle(data_lt, data_lat, pole_lt, pole_lat):
                          / (np.sin(del_vect) * np.sin(del_dest)))
 
     if pole_angle.shape == ():
-        pole_angle = np.degrees(2.0 * np.arccos(half_angle))
-    else:
         pole_angle[update_mask] = np.degrees(2.0 * np.arccos(
             half_angle[update_mask]))
+    else:
+        pole_angle = np.degrees(2.0 * np.arccos(half_angle))
 
     return pole_angle
 
