@@ -1115,9 +1115,6 @@ class DualBoundary(object):
         else:
             self.ocb = ocb
 
-        # Set the hemisphere
-        self.hemisphere = self.ocb.hemisphere
-
         if self.hemisphere != self.eab.hemisphere:
             raise ValueError('mismatched hemisphere assignment')
 
