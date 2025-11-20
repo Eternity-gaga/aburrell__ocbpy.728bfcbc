@@ -371,33 +371,38 @@ class VectorData(object):
         `vect_e`, and `vect_z` if needed
 
         """
-
-        # Get the required input shapes
-        vshapes = list()
-        for vshape in [self.lat.shape, self.lt.shape, self.dat_ind.shape,
-                       self.vect_n.shape, self.vect_e.shape, self.vect_z.shape]:
-            if vshape not in vshapes:
-                vshapes.append(vshape)
-
-        # Determine the desired shape
-        self.vshape = () if len(vshapes) == 0 else max(vshapes)
-
-        # Evaluate for potential mismatched attributes
-        if len(vshapes) > 2 or (len(vshapes) == 2 and min(vshapes) != ()):
-            raise ValueError('mismatched dimensions for VectorData inputs')
-
-        if len(vshapes) > 1 and min(vshapes) == ():
-            if self.dat_ind.shape == ():
-                raise ValueError('data index shape must match vector shape')
-
-            # Vector input needs to be the same length
-            if self.vect_n.shape == ():
-                self.vect_n = np.full(shape=self.vshape, fill_value=self.vect_n)
-            if self.vect_e.shape == ():
-                self.vect_e = np.full(shape=self.vshape, fill_value=self.vect_e)
-            if self.vect_z.shape == ():
-                self.vect_z = np.full(shape=self.vshape, fill_value=self.vect_z)
-        return
+        # Get shapes of all relevant attributes
+        shapes = [self.vect_n.shape, self.vect_e.shape, self.vect_z.shape,
+                  self.lat.shape, self.lt.shape, self.height.shape]
+    
+        # Find the maximum shape (excluding empty tuples for scalars)
+        max_shape = ()
+        for shape in shapes:
+            if len(shape) > len(max_shape) or (len(shape) == len(max_shape) and shape > max_shape):
+                max_shape = shape
+    
+        # If all inputs are scalars, set vshape to empty tuple
+        if not max_shape:
+            self.vshape = ()
+            return
+    
+        # Check if all shapes can be broadcast to max_shape
+        for shape in shapes:
+            try:
+                np.broadcast_shapes(shape, max_shape)
+            except ValueError as verr:
+                raise ValueError(f"Mismatched vector attribute shapes: {verr}")
+    
+        # Update vector components to match max_shape if they're scalars
+        if self.vect_n.shape != max_shape and self.vect_n.shape == ():
+            self.vect_n = np.full(max_shape, self.vect_n)
+        if self.vect_e.shape != max_shape and self.vect_e.shape == ():
+            self.vect_e = np.full(max_shape, self.vect_e)
+        if self.vect_z.shape != max_shape and self.vect_z.shape == ():
+            self.vect_z = np.full(max_shape, self.vect_z)
+    
+        # Set the vshape attribute
+        self.vshape = max_shape
 
     def _test_update_bound_shape(self):
         """Test and update the shape of the VectorData boundary attributes.
