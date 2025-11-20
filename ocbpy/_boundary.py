@@ -944,32 +944,6 @@ class EABoundary(OCBoundary):
 
         return
 
-    def _set_default_rfunc(self, input_instrument):
-        """Set the default instrument EAB boundary function.
-
-        Parameters
-        ----------
-        input_instrument : str
-           Input instrument name
-
-        Notes
-        -----
-        Assign a function for each time in case we have a data set with a
-        correction that changes with UT
-
-        """
-
-        if input_instrument in ["", "default", "image", "dmsp-ssj", "ampere"]:
-            self.rfunc = ocbcor.circular
-        elif not hasattr(input_instrument, "lower"):
-            # Allow an empty class object to be initialised
-            self.rfunc = None
-        else:
-            # Only raise an error if the input instrument is a string
-            raise ValueError("unknown instrument")
-
-        return
-
 
 class DualBoundary(object):
     """Object containing EAB and OCB data for dual-boundary coordinates.
