@@ -180,96 +180,42 @@ class VectorData(object):
 
     def __str__(self):
         """Provide user readable representation of the VectorData object."""
-
-        out = "".join([
-            "Vector data:",
-            "" if self.dat_name is None else " {:s}".format(self.dat_name),
-            "" if self.dat_units is None else " ({:s})".format(self.dat_units),
-            "\nData Index {:}\tBoundary Index ".format(self.dat_ind),
-            "{:}\n-------------------------------------------".format(
-                self.ocb_ind)])
-
-        # Print vector location(s)
-        if self.dat_ind.shape == () and self.ocb_ind.shape == ():
-            out = "\n".join([
-                out, "Locations: [Lat. (degrees), LT (hours), Alt (km)]",
-                "{:s}: [{:.3f}, {:.3f}, {:.1f}]".format(
-                    self.loc_coord.rjust(9), self.lat, self.lt, self.height),
-                "      OCB: [{:.3f}, {:.3f}, N/A]".format(self.ocb_lat,
-                                                          self.ocb_mlt)])
-        else:
-            out = '\n'.join([
-                out,
-                "Locations: [Lat. (degrees), LT (hours), Alt (km), Index]"])
-
-            if self.dat_ind.shape == self.ocb_ind.shape or len(
-                    self.ocb_ind.shape) == 0:
-                for i, dind in enumerate(self.dat_ind):
-                    if len(self.ocb_lat.shape) == 0 and np.isnan(self.ocb_lat):
-                        ocb_line = "      OCB: [nan, nan, N/A, {:d}]".format(
-                            self.ocb_ind)
-                    else:
-                        ocb_line = "".join([
-                            "      OCB: [{:.3f}, ".format(self.ocb_lat[i]),
-                            "{:.3f}, ".format(self.ocb_mlt[i]),
-                            "N/A, {:d}]".format(
-                                self.ocb_ind if len(self.ocb_ind.shape) == 0
-                                else self.ocb_ind[i])])
-                    out = '\n'.join([
-                        out, "{:s}: [{:.3f}, {:.3f}, {:.1f}, {:d}]".format(
-                            self.loc_coord.rjust(9), self.lat[i], self.lt[i],
-                            self.height[i], dind), ocb_line])
-            else:
-                out = '\n'.join([
-                    out, "{:s}: [{:.3f}, {:.3f}, {:.1f}, {:d}]".format(
-                        self.loc_coord.rjust(9), self.lat, self.lt,
-                        self.height, self.dat_ind)])
-                for i, oind in enumerate(self.ocb_ind):
-                    out = '\n'.join([
-                        out, "      OCB: [{:.3f}, {:.3f}, N/A, {:d}]\n".format(
-                            self.ocb_lat[i], self.ocb_mlt[i], oind)])
-
-        out = "\n".join([out, "-------------------------------------------"])
-        if self.vect_mag.shape == () and self.ocb_mag.shape == ():
-            out = '\n'.join([out, "    Value: Mag. [N, E, Z]",
-                             "{:s}: {:.3g} [{:.3g}, {:.3g}, {:.3g}]".format(
-                                 self.vect_coord, self.vect_mag, self.vect_n,
-                                 self.vect_e, self.vect_z)])
-            if not np.isnan(self.ocb_mag):
-                out = '\n'.join([
-                    out, "  OCB: {:.3g} [{:.3g}, {:.3g}, {:.3g}]".format(
-                        self.ocb_mag, self.ocb_n, self.ocb_e, self.ocb_z)])
-        else:
-            out = '\n'.join([out, "   Value: Mag. [N, E, Z] Index"])
-            for i, mag in enumerate(self.ocb_mag):
-                if self.vect_mag.shape == () and i == 0:
-                    vec_line = ''.join([
-                        self.vect_coord, ": {:.3g}".format(self.vect_mag),
-                        " [{:.3g}, {:.3g}, ".format(self.vect_n, self.vect_e),
-                        "{:.3g}] {:d}".format(self.vect_z, self.dat_ind)])
-                elif self.vect_mag.shape != ():
-                    vec_line = ''.join([
-                        self.vect_coord, ": {:.3g} [".format(self.vect_mag[i]),
-                        "{:.3g}, {:.3g}".format(self.vect_n[i], self.vect_e[i]),
-                        ", {:.3g}] {:d}".format(self.vect_z[i],
-                                                self.dat_ind[i])])
-                if not np.isnan(mag):
-                    vec_line = "".join([
-                        vec_line, "\n     OCB: {:.3g} [".format(mag),
-                        "{:.3g}, {:.3g}, ".format(self.ocb_n[i], self.ocb_e[i]),
-                        "{:.3g}] {:d}".format(
-                            self.ocb_z[i], self.ocb_ind
-                            if self.ocb_ind.shape == () else self.ocb_ind[i])])
-                out = '\n'.join([out, vec_line])
-
-        # Print the scaling information
-        out = "\n".join([out, "-------------------------------------------",
-                         "No magnitude scaling function provided"
-                         if self.scale_func is None else
-                         "Scaling function: {:s}\n".format(
-                             self.scale_func.__name__)])
-
-        return out
+        output = []
+    
+        # Add data name and units if available
+        if self.dat_name is not None:
+            output.append(f"Vector Data: {self.dat_name}")
+        if self.dat_units is not None:
+            output.append(f"Units: {self.dat_units}")
+    
+        # Add location information
+        output.append(f"\nLocation Coordinates: {self.loc_coord}")
+        output.append(f"Latitude: {self.lat}°")
+        output.append(f"Local Time: {self.lt} hours")
+        output.append(f"Height: {self.height} km")
+    
+        # Add vector components
+        output.append(f"\nVector Coordinates: {self.vect_coord}")
+        output.append(f"North Component: {self.vect_n}")
+        output.append(f"East Component: {self.vect_e}") 
+        output.append(f"Vertical Component: {self.vect_z}")
+        output.append(f"Magnitude: {self.vect_mag}")
+    
+        # Add boundary information if available
+        if not np.all(np.isnan(self.ocb_lat)):
+            output.append("\nBoundary Information:")
+            output.append(f"Boundary Latitude: {self.ocb_lat}°")
+            output.append(f"Boundary MLT: {self.ocb_mlt} hours")
+            output.append(f"Radius Correction: {self.r_corr}°")
+        
+            if not np.all(np.isnan(self.ocb_n)):
+                output.append("\nScaled Vector Components:")
+                output.append(f"North Component: {self.ocb_n}")
+                output.append(f"East Component: {self.ocb_e}")
+                output.append(f"Vertical Component: {self.ocb_z}")
+                output.append(f"Magnitude: {self.ocb_mag}")
+    
+        return "\n".join(output)
 
     def __setattr__(self, name, value):
         """Set attributes based on their type.
