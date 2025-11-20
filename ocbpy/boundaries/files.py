@@ -185,13 +185,6 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
 
         default_file = None
     elif len(good_files) == 1:
-        default_file = os.path.join(boundary_dir, good_files[0])
-        if boundary_files[good_files[0]]['instrument'] in short_to_long.keys():
-            instrument = short_to_long[boundary_files[good_files[0]][
-                'instrument']]
-        else:
-            instrument = boundary_files[good_files[0]]['instrument']
-    else:
         # Rate files by instrument
         default_inst = ['image', 'amp', 'si13', 'si12', 'wic', 'dmsp-ssj']
         ordered_files = {default_inst.index(boundary_files[bb]['instrument']):
@@ -199,8 +192,15 @@ def get_default_file(stime, etime, hemisphere, instrument='', bound='ocb'):
         bfile = ordered_files[min(ordered_files.keys())]
         default_file = os.path.join(boundary_dir, bfile)
         if boundary_files[bfile]['instrument'] in short_to_long.keys():
-            instrument = short_to_long[boundary_files[bfile]['instrument']]
-        else:
             instrument = boundary_files[bfile]['instrument']
+        else:
+            instrument = short_to_long[boundary_files[bfile]['instrument']]
+    else:
+        default_file = os.path.join(boundary_dir, good_files[0])
+        if boundary_files[good_files[0]]['instrument'] in short_to_long.keys():
+            instrument = boundary_files[good_files[0]]['instrument']
+        else:
+            instrument = short_to_long[boundary_files[good_files[0]][
+                'instrument']]
 
     return default_file, instrument
