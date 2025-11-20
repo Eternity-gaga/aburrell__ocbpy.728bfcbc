@@ -428,7 +428,6 @@ class VectorData(object):
         elif self.dat_ind.shape == ():
             self.vshape = oshape
         else:
-            oshape = np.asarray(oshape)
             if self.vshape.size != oshape.size or oshape != self.vshape:
                 raise ValueError('Mismatched OCB and Vector input shapes')
         return
