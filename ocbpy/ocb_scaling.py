@@ -453,10 +453,10 @@ class VectorData(object):
                  self.r_corr[ind]) = out_coord
         else:
             if ind is None:
-                (self.ocb_lat, self.ocb_mlt, _, self.r_corr) = out_coord
-            else:
                 (self.ocb_lat[ind], self.ocb_mlt[ind], _,
                  self.r_corr[ind]) = out_coord
+            else:
+                (self.ocb_lat, self.ocb_mlt, _, self.r_corr) = out_coord
         return
 
     @property
