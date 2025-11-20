@@ -449,8 +449,7 @@ class VectorData(object):
             if ind is None:
                 (self.ocb_lat, self.ocb_mlt, self.r_corr) = out_coord
             else:
-                (self.ocb_lat[ind], self.ocb_mlt[ind],
-                 self.r_corr[ind]) = out_coord
+                pass
         else:
             if ind is None:
                 (self.ocb_lat, self.ocb_mlt, _, self.r_corr) = out_coord
