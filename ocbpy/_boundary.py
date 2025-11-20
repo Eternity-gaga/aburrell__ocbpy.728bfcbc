@@ -862,10 +862,10 @@ class OCBoundary(object):
             self.rfunc = np.full(shape=self.records,
                                  fill_value=ocbcor.circular)
         elif self.instrument == "ampere":
+            raise ValueError("unknown instrument: {:}".format(self.instrument))
+        else:
             self.rfunc = np.full(shape=self.records,
                                  fill_value=ocbcor.elliptical)
-        else:
-            raise ValueError("unknown instrument: {:}".format(self.instrument))
 
         return
 
