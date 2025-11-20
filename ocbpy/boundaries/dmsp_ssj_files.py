@@ -202,9 +202,6 @@ def evaluate_dmsp_boundary_file(fname, stime, etime, sat_nums):
     if stime is None:
         stime = dt.datetime(1900, 1, 1)  # A time before DMSP launched
 
-    if etime is None:
-        etime = dt.datetime.utcnow()  # A time beyond data uploads
-
     # Get the file satelite ID
     sat_id = int(fname.split('dmsp-f')[-1].split('_ssj')[0])
 
@@ -215,11 +212,6 @@ def evaluate_dmsp_boundary_file(fname, stime, etime, sat_nums):
         else:
             # Get the file time
             ftime = dt.datetime.strptime(fname.split('_')[3], '%Y%m%d')
-
-            if (stime is None and ftime < etime) or (
-                    etime is None and ftime >= stime) or (
-                        ftime >= stime and ftime < etime):
-                good_file = True
 
     return good_file
 
