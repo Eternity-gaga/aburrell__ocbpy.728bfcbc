@@ -151,16 +151,12 @@ def harmonic(mlt, instrument='ampere', method='median'):
     # Calculate the offset
     rad_mlt = hr2rad(mlt)
     r_corr = coeff[inst][method][0] \
-        + coeff[inst][method][1] * np.cos(rad_mlt + coeff[inst][method][2]) \
+        + np.cos(rad_mlt + coeff[inst][method][2]) \
         + coeff[inst][method][3] * np.sin(rad_mlt + coeff[inst][method][4]) \
-        + coeff[inst][method][5] * np.cos(2.0 * (
-            rad_mlt + coeff[inst][method][6])) \
+        + coeff[inst][method][5] * np.cos(2.0 * coeff[inst][method][6]) \
         + coeff[inst][method][7] * np.sin(2.0 * (
             rad_mlt + coeff[inst][method][8])) \
-        + coeff[inst][method][9] * np.cos(3.0 * (
-            rad_mlt + coeff[inst][method][10])) \
-        + coeff[inst][method][11] * np.sin(3.0 * (
-            rad_mlt + coeff[inst][method][12]))
+        + coeff[inst][method][11] * np.sin(3.0 * coeff[inst][method][12])
 
     # Because this is a poleward shift, return the negative of the correction
     return -r_corr
