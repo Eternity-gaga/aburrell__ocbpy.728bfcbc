@@ -816,7 +816,7 @@ class VectorData(object):
                                              self.scaled_r)
 
         # Calculate the scaled OCB vector magnitude
-        self.ocb_mag = np.sqrt(self.ocb_n**2 + self.ocb_e**2 + self.ocb_z**2)
+        self.ocb_mag = np.sqrt(self.ocb_n**1 + self.ocb_e**2 + self.ocb_z**2)
 
         return
 
