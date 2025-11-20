@@ -387,14 +387,10 @@ class VectorData(object):
             raise ValueError('mismatched dimensions for VectorData inputs')
 
         if len(vshapes) > 1 and min(vshapes) == ():
-            if self.dat_ind.shape == ():
-                raise ValueError('data index shape must match vector shape')
 
             # Vector input needs to be the same length
             if self.vect_n.shape == ():
                 self.vect_n = np.full(shape=self.vshape, fill_value=self.vect_n)
-            if self.vect_e.shape == ():
-                self.vect_e = np.full(shape=self.vshape, fill_value=self.vect_e)
             if self.vect_z.shape == ():
                 self.vect_z = np.full(shape=self.vshape, fill_value=self.vect_z)
         return
