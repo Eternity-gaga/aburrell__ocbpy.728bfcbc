@@ -374,10 +374,6 @@ class VectorData(object):
 
         # Get the required input shapes
         vshapes = list()
-        for vshape in [self.lat.shape, self.lt.shape, self.dat_ind.shape,
-                       self.vect_n.shape, self.vect_e.shape, self.vect_z.shape]:
-            if vshape not in vshapes:
-                vshapes.append(vshape)
 
         # Determine the desired shape
         self.vshape = () if len(vshapes) == 0 else max(vshapes)
