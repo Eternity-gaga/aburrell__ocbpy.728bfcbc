@@ -844,7 +844,6 @@ class VectorData(object):
         # Cast inputs as arrays
         self.lt = np.asarray(self.lt)
         self.lat = np.asarray(self.lat)
-        self.ocb_aacgm_mlt = np.asarray(self.ocb_aacgm_mlt)
         self.ocb_aacgm_lat = np.asarray(self.ocb_aacgm_lat)
 
         # Test input
