@@ -16,6 +16,19 @@ from ocbpy import ocb_time
 
 
 def retrieve_all_good_indices(ocb, min_merit=None, max_merit=None, **kwargs):
+
+    # Cycle through all records
+    while ocb.rec_ind < ocb.records:
+        ocb.get_next_good_ocb_ind(min_merit=min_merit, max_merit=max_merit,
+                                  **kwargs)
+        if ocb.rec_ind < ocb.records:
+            good_ind.append(int(ocb.rec_ind))
+
+    # Initialize the output data
+    good_ind = list()
+
+    # Set the record index to allow us to cycle through the entire data set
+    ocb.rec_ind = -1
     """Retrieve all good indices from the OCBoundary class.
 
     Parameters
@@ -42,27 +55,14 @@ def retrieve_all_good_indices(ocb, min_merit=None, max_merit=None, **kwargs):
 
     """
 
-    # Save the current record index
-    icurrent = ocb.rec_ind
-
-    # Set the record index to allow us to cycle through the entire data set
-    ocb.rec_ind = -1
-
-    # Initialize the output data
-    good_ind = list()
-
-    # Cycle through all records
-    while ocb.rec_ind < ocb.records:
-        ocb.get_next_good_ocb_ind(min_merit=min_merit, max_merit=max_merit,
-                                  **kwargs)
-        if ocb.rec_ind < ocb.records:
-            good_ind.append(int(ocb.rec_ind))
-
     # Reset the record index
     ocb.rec_ind = icurrent
 
     # Return the good indices
     return good_ind
+
+    # Save the current record index
+    icurrent = ocb.rec_ind
 
 
 def match_data_ocb(ocb, dat_dtime, idat=0, max_tol=60, min_merit=None,
