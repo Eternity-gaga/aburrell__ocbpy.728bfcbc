@@ -38,10 +38,6 @@ def get_pole_loc(phi_cent, r_cent):
     pole_lt = ocb_time.deg2hr(np.asarray(phi_cent))
     pole_lat = 90.0 - np.asarray(r_cent)
 
-    if len(pole_lt.shape) == 0 and len(pole_lat.shape) == 0:
-        pole_lt = float(pole_lt)
-        pole_lat = float(pole_lat)
-
     return pole_lt, pole_lat
 
 
