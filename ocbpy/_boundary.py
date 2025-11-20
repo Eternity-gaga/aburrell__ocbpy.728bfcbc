@@ -236,53 +236,39 @@ class OCBoundary(object):
 
     def __str__(self):
         """Provide readable representation of the OCBoundary object."""
-
-        class_name = repr(self.__class__).split("'")[1].split(".")[-1]
-
-        if self.filename is None:
-            out = "No {:s} file specified\n".format(class_name)
+        out = "OCBoundary data\n"
+    
+        # Basic info
+        out += f"Instrument: {self.instrument if self.instrument else 'None'}\n"
+        out += f"Hemisphere: {'North' if self.hemisphere == 1 else 'South'}\n"
+    
+        # Time range
+        if self.dtime is not None and len(self.dtime) > 0:
+            out += f"Time range: {self.dtime[0]} to {self.dtime[-1]}\n"
         else:
-            out = "{:s} file: {:s}\n".format(class_name, self.filename)
-            out = "{:s}Source instrument: ".format(out)
-            out = "{:s}{:s}\n".format(out, self.instrument.upper())
-            out = "{:s}Boundary reference latitude: ".format(out)
-            out = "{:s}{:.1f} degrees\n\n".format(out, self.boundary_lat)
-
-            if self.records == 0:
-                out = "{:s}No data loaded\n".format(out)
-            else:
-                out = "{:s}{:d} records from {:}".format(out, self.records,
-                                                         self.dtime[0])
-                out = "{:s} to {:}\n\n".format(out, self.dtime[-1])
-
-                if self.records == 1:
-                    irep = [0]
-                else:
-                    irep = np.unique(
-                        np.arange(0, self.records, 1)[[0, 1, -2, -1]])
-
-                head = "YYYY-MM-DD HH:MM:SS Phi_Centre R_Centre R"
-                out = "{:s}{:s}\n{:-<77s}\n".format(out, head, "")
-                for i in irep:
-                    out = "{:s}{:} {:.2f}".format(out, self.dtime[i],
-                                                  self.phi_cent[i])
-                    out = "{:s} {:.2f} {:.2f}\n".format(out, self.r_cent[i],
-                                                        self.r[i])
-
-                # Determine which scaling functions are used
-                if self.rfunc is not None:
-                    out = "{:s}\nUses scaling function(s):\n".format(out)
-                    fnames = list(set([".".join([ff.__module__, ff.__name__])
-                                       for ff in self.rfunc]))
-
-                    for ff in fnames:
-                        kw = list(set([self.rfunc_kwargs[i].__str__()
-                                       for i, rf in enumerate(self.rfunc)
-                                       if rf.__name__ == ff.split(".")[-1]]))
-
-                        for kk in kw:
-                            out = "{:s}{:s}(**{:s})\n".format(out, ff, kk)
-
+            out += "Time range: No data loaded\n"
+    
+        # Records
+        out += f"Records: {self.records}\n"
+        out += f"Current record index: {self.rec_ind}\n"
+    
+        # Boundary info
+        out += f"Boundary latitude: {self.boundary_lat}°\n"
+        out += f"Figure of merit range: {self.min_fom} to {self.max_fom}\n"
+    
+        # Correction functions
+        out += "Correction function: "
+        if self.rfunc is None:
+            out += "None\n"
+        else:
+            out += "Set\n"
+    
+        out += "Correction kwargs: "
+        if self.rfunc_kwargs is None:
+            out += "None\n"
+        else:
+            out += "Set\n"
+    
         return out
 
     def inst_defaults(self):
