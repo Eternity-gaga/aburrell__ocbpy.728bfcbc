@@ -679,9 +679,7 @@ class OCBoundary(object):
 
         # Cast input as arrays
         ocb_lat = np.asarray(ocb_lat)
-        ocb_mlt = np.asarray(ocb_mlt)
         r_corr = np.asarray(r_corr)
-        height = np.asarray(height)
 
         # Initialize output
         out_shape = max([ocb_lat.shape, ocb_mlt.shape, r_corr.shape,
@@ -700,10 +698,6 @@ class OCBoundary(object):
         phi_cent_rad = np.radians(self.phi_cent[self.rec_ind])
         xc = self.r_cent[self.rec_ind] * np.cos(phi_cent_rad)
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
-
-        rn = 90.0 - self.hemisphere * ocb_lat
-
-        thetan = ocb_mlt * np.pi / 12.0
         xn = rn * np.cos(thetan)
         yn = rn * np.sin(thetan)
 
@@ -727,12 +721,6 @@ class OCBoundary(object):
             if coords.lower() == 'geocentric':
                 method = "|".join([method, coords.upper()])
             method = "|".join([method, "A2G"])
-            lat, lon, _ = aacgmv2.convert_latlon_arr(aacgm_lat, lon, height,
-                                                     self.dtime[self.rec_ind],
-                                                     method)
-
-            # Convert from longitude to solar local time
-            lt = ocb_time.glon2slt(lon, self.dtime[self.rec_ind])
         else:
             lat = aacgm_lat
             lt = aacgm_mlt
