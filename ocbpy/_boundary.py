@@ -1081,51 +1081,90 @@ class DualBoundary(object):
 
     """
 
-    def __init__(self, eab_filename="default", ocb_filename="default",
-                 eab_instrument='', ocb_instrument='', hemisphere=1,
-                 eab_lat=64.0, ocb_lat=74.0, stime=None, etime=None,
-                 eab_rfunc=None, eab_rfunc_kwargs=None, ocb_rfunc=None,
-                 ocb_rfunc_kwargs=None, eab=None, ocb=None, max_delta=60):
+    def __init__(self, eab_filename='default', ocb_filename='default',
+        eab_instrument='', ocb_instrument='', hemisphere=1, eab_lat=64.0,
+        ocb_lat=74.0, stime=None, etime=None, eab_rfunc=None, eab_rfunc_kwargs=
+        None, ocb_rfunc=None, ocb_rfunc_kwargs=None, eab=None, ocb=None,
+        max_delta=60):
+        """Initialize a dual boundary object with EAB and OCB data.
 
-        # Ensure the boundary latitudes are realistic
-        if abs(eab_lat) >= abs(ocb_lat):
-            raise ValueError('OCB must be poleward of the EAB')
-
-        if max_delta <= 0:
-            raise ValueError(''.join(['Maximum time difference between ',
-                                      'boundary measurements must be positive',
-                                      ' or zero']))
-
-        # Initalize the subclass attributes
+        Parameters
+        ----------
+        eab_filename : str or NoneType
+            File containing EAB data or 'default' to find default file
+        ocb_filename : str or NoneType
+            File containing OCB data or 'default' to find default file
+        eab_instrument : str
+            Instrument providing EAB data
+        ocb_instrument : str
+            Instrument providing OCB data
+        hemisphere : int
+            Hemisphere (1 for north, -1 for south)
+        eab_lat : float
+            Typical EAB latitude in AACGM coordinates
+        ocb_lat : float
+            Typical OCB latitude in AACGM coordinates
+        stime : datetime or None
+            Start time for data loading
+        etime : datetime or None
+            End time for data loading
+        eab_rfunc : function or None
+            EAB radius correction function
+        eab_rfunc_kwargs : dict or None
+            Keyword arguments for EAB correction function
+        ocb_rfunc : function or None
+            OCB radius correction function
+        ocb_rfunc_kwargs : dict or None
+            Keyword arguments for OCB correction function
+        eab : EABoundary or None
+            Pre-existing EAB object
+        ocb : OCBoundary or None
+            Pre-existing OCB object
+        max_delta : int
+            Maximum seconds between paired EAB and OCB records
+        """
+        # Initialize the EAB and OCB objects if not provided
         if eab is None:
             self.eab = EABoundary(filename=eab_filename,
-                                  instrument=eab_instrument,
-                                  hemisphere=hemisphere, boundary_lat=eab_lat,
-                                  stime=stime, etime=etime, rfunc=eab_rfunc,
-                                  rfunc_kwargs=eab_rfunc_kwargs)
+                                 instrument=eab_instrument,
+                                 hemisphere=hemisphere,
+                                 boundary_lat=eab_lat,
+                                 stime=stime,
+                                 etime=etime,
+                                 rfunc=eab_rfunc,
+                                 rfunc_kwargs=eab_rfunc_kwargs)
         else:
             self.eab = eab
 
         if ocb is None:
             self.ocb = OCBoundary(filename=ocb_filename,
-                                  instrument=ocb_instrument,
-                                  hemisphere=hemisphere, boundary_lat=ocb_lat,
-                                  stime=stime, etime=etime, rfunc=ocb_rfunc,
-                                  rfunc_kwargs=ocb_rfunc_kwargs)
+                                 instrument=ocb_instrument,
+                                 hemisphere=hemisphere,
+                                 boundary_lat=ocb_lat,
+                                 stime=stime,
+                                 etime=etime,
+                                 rfunc=ocb_rfunc,
+                                 rfunc_kwargs=ocb_rfunc_kwargs)
         else:
             self.ocb = ocb
 
-        # Set the hemisphere
-        self.hemisphere = self.ocb.hemisphere
+        # Verify the hemispheres match
+        if self.eab.hemisphere != self.ocb.hemisphere:
+            raise ValueError("EAB and OCB hemispheres do not match")
 
-        if self.hemisphere != self.eab.hemisphere:
-            raise ValueError('mismatched hemisphere assignment')
-
-        # Create a time index, saving indices where both boundaries are good
+        # Set the hemisphere and maximum time difference
+        self.hemisphere = hemisphere
         self.max_delta = max_delta
-        self.set_good_ind()
 
-        return
+        # Initialize the paired boundary arrays
+        self.dtime = None
+        self.eab_ind = None
+        self.ocb_ind = None
+        self.records = 0
+        self._rec_ind = -1
+
+        # Pair up the good EAB and OCB records
+        self.set_good_ind()
 
     def __repr__(self):
         out_str = "".join([repr(self.__class__).split("'")[1], "(eab=",
