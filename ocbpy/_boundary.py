@@ -533,8 +533,8 @@ class OCBoundary(object):
 
         return
 
-    def normal_coord(self, lat, lt, coords='magnetic', height=350.0,
-                     method='ALLOWTRACE'):
+    def normal_coord(self, lat, lt, coords='magnetic', height=350.0, method=
+        'ALLOWTRACE'):
         """Convert position(s) to normalised co-ordinates relative to the OCB.
 
         Parameters
@@ -572,21 +572,53 @@ class OCBoundary(object):
         aacgmv2
 
         """
-
         # Cast input as arrays
         lat = np.asarray(lat)
         lt = np.asarray(lt)
         height = np.asarray(height)
+        out_shape = max([lat.shape, lt.shape, height.shape])
+
+        if out_shape == ():
+            lat = np.array([lat])
+            lt = np.array([lt])
+            height = np.array([height])
+        else:
+            # Ensure the input allows simple broadcasting
+            if lat.shape != out_shape:
+                if lat.shape == ():
+                    lat = np.full(shape=out_shape, fill_value=float(lat))
+                else:
+                    raise ValueError('mismatched input shape for latitude')
+
+            if lt.shape != out_shape:
+                if lt.shape == ():
+                    lt = np.full(shape=out_shape, fill_value=float(lt))
+                else:
+                    raise ValueError('mismatched input shape for local time')
+
+            if height.shape != out_shape:
+                if height.shape == ():
+                    height = np.full(shape=out_shape, fill_value=float(height))
+                else:
+                    raise ValueError('mismatched input shape for height')
 
         # Initialize output
-        out_shape = max([lat.shape, lt.shape, height.shape])
         ocb_lat = np.full(shape=out_shape, fill_value=np.nan)
         ocb_mlt = np.full(shape=out_shape, fill_value=np.nan)
         r_corr = np.full(shape=out_shape, fill_value=np.nan)
 
-        # Test the OCB record index
+        # Test the OCB index and hemisphere
         if self.rec_ind < 0 or self.rec_ind >= self.records:
-            return ocb_lat, ocb_mlt, r_corr
+            if out_shape == ():
+                return ocb_lat[0], ocb_mlt[0], r_corr[0]
+            else:
+                return ocb_lat, ocb_mlt, r_corr
+
+        if np.all(np.sign(lat) != self.hemisphere):
+            if out_shape == ():
+                return ocb_lat[0], ocb_mlt[0], r_corr[0]
+            else:
+                return ocb_lat, ocb_mlt, r_corr
 
         # If needed, convert from geographic to magnetic coordinates
         if coords.lower().find('mag') < 0:
@@ -600,40 +632,41 @@ class OCBoundary(object):
             aacgm_lat, _, aacgm_mlt = aacgmv2.get_aacgm_coord_arr(
                 lat, lon, height, self.dtime[self.rec_ind], method)
         else:
-            aacgm_lat = lat
-            aacgm_mlt = lt
+            aacgm_lat = np.array(lat)
+            aacgm_mlt = np.array(lt)
 
-        # Ensure the correct hemisphere is loaded for this data
-        if np.any(np.sign(aacgm_lat) != self.hemisphere):
-            if np.all(np.sign(aacgm_lat) != self.hemisphere):
-                return ocb_lat, ocb_mlt, r_corr
-            aacgm_lat[np.sign(aacgm_lat) != self.hemisphere] = np.nan
+        # Calculate the radius correction
+        r_corr = self.rfunc[self.rec_ind](aacgm_mlt, **self.rfunc_kwargs[self.rec_ind])
 
-        # Calculate the center of the OCB
+        # Perform the coordinate transformation
         phi_cent_rad = np.radians(self.phi_cent[self.rec_ind])
         xc = self.r_cent[self.rec_ind] * np.cos(phi_cent_rad)
         yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
 
-        # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
-        xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
-        yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
+        # Calculate the AACGM coordinates relative to the magnetic pole
+        r = 90.0 - self.hemisphere * aacgm_lat
+        theta = aacgm_mlt * np.pi / 12.0
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
 
-        # Get the distance between the OCB pole and the point location.  This
-        # distance is then scaled by r, the OCB radius.  For non-circular
-        # boundaries, r is a function of MLT
-        r_corr = self.rfunc[self.rec_ind](aacgm_mlt,
-                                          **self.rfunc_kwargs[self.rec_ind])
-        scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
-                                                    + r_corr)
-        xn = (xp - xc) * scalen
-        yn = (yp - yc) * scalen
+        # Calculate the coordinates relative to the OCB pole
+        xp = x - xc
+        yp = y - yc
+
+        # Calculate the normalized OCB coordinates
+        scale_ocb = (90.0 - self.hemisphere * self.boundary_lat) / (
+            self.r[self.rec_ind] + r_corr)
+        xn = xp * scale_ocb
+        yn = yp * scale_ocb
 
         ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
         ocb_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yn, xn)))
         ocb_mlt = ocb_time.fix_range(ocb_mlt, 0.0, 24.0)
 
-        return ocb_lat, ocb_mlt, r_corr
+        if out_shape == ():
+            return ocb_lat[0], ocb_mlt[0], r_corr[0]
+        else:
+            return ocb_lat, ocb_mlt, r_corr
 
     def revert_coord(self, ocb_lat, ocb_mlt, r_corr=0.0, coords='magnetic',
                      height=350.0, method='ALLOWTRACE'):
@@ -821,8 +854,7 @@ class OCBoundary(object):
                 r_corr = self.rfunc[i](aacgm_mlt, **self.rfunc_kwargs[i])
                 scale_r = self.r[i] + r_corr
                 rad = self.r_cent[i] * np.cos(del_mlt) \
-                    + np.sqrt(scale_r**2 - (self.r_cent[i]
-                                            * np.sin(del_mlt))**2)
+                    + np.sqrt(scale_r**2 - self.r_cent[i]**2)
 
                 # If the radius is negative, set to NaN
                 if len(rad.shape) > 0:
@@ -831,7 +863,7 @@ class OCBoundary(object):
                     rad = np.nan if rad < 0.0 else float(rad)
 
                 # Calculate the latitude of the OCB in AACGM coordinates
-                self.aacgm_boundary_lat[i] = self.hemisphere * (90.0 - rad)
+                self.aacgm_boundary_lat[i] = self.hemisphere * rad
 
                 # Save the MLT at this time
                 self.aacgm_boundary_mlt[i] = aacgm_mlt
@@ -923,13 +955,6 @@ class EABoundary(OCBoundary):
     def __init__(self, filename="default", instrument='', hemisphere=1,
                  boundary_lat=64.0, stime=None, etime=None, rfunc=None,
                  rfunc_kwargs=None):
-
-        # Process the defaults that differ for the EAB
-        if rfunc is None:
-            # Set to a function that will not alter the data
-            self._set_default_rfunc(instrument)
-            rfunc = self.rfunc
-            self.rfunc = None
 
         if(hasattr(filename, "lower") and hasattr(instrument, "lower")
            and filename.lower() == "default"):
@@ -1686,8 +1711,8 @@ class DualBoundary(object):
         else:
             return lat, lt
 
-    def get_aacgm_boundary_lats(self, aacgm_mlt, rec_ind=None,
-                                overwrite=False, set_lon=True):
+    def get_aacgm_boundary_lats(self, aacgm_mlt, rec_ind=None, overwrite=False,
+        set_lon=True):
         """Calculate the OCB latitude in AACGM coordinates at specified MLTs.
 
         Parameters
@@ -1711,20 +1736,38 @@ class DualBoundary(object):
         ocbpy.OCBoundary.get_aacgm_boundary_lat
 
         """
-
-        # Get the desired EAB and OCB record indices
+        # Get the indices to calculate the boundary latitudes
         if rec_ind is None:
-            eab_rec_ind = None
-            ocb_rec_ind = None
+            # Create array of all indices
+            rinds = np.arange(0, self.records, 1)
         else:
-            eab_rec_ind = self.eab_ind[rec_ind]
-            ocb_rec_ind = self.ocb_ind[rec_ind]
+            # Create array of indices as integers
+            rinds = np.asarray(rec_ind).astype('int')
 
-        # Calculate the boundary locations
-        self.eab.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=eab_rec_ind,
-                                        overwrite=overwrite, set_lon=set_lon)
-        self.ocb.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=ocb_rec_ind,
-                                        overwrite=overwrite, set_lon=set_lon)
+            # Ensure single values are stored as an interable object
+            if len(rinds.shape) == 0:
+                rinds = rinds.reshape(1,)
+
+        # Calculate the boundary location for each requested time
+        for i in rinds:
+            # Save current record indices
+            curr_ocb_ind = self.ocb.rec_ind
+            curr_eab_ind = self.eab.rec_ind
+
+            # Set the record indices to the paired boundary indices
+            self.ocb.rec_ind = self.ocb_ind[i]
+            self.eab.rec_ind = self.eab_ind[i]
+
+            # Calculate boundaries for both EAB and OCB
+            self.eab.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=self.eab.rec_ind,
+                                           overwrite=overwrite, set_lon=set_lon)
+            self.ocb.get_aacgm_boundary_lat(aacgm_mlt, rec_ind=self.ocb.rec_ind,
+                                           overwrite=overwrite, set_lon=set_lon)
+
+            # Restore original record indices
+            self.ocb.rec_ind = curr_ocb_ind
+            self.eab.rec_ind = curr_eab_ind
+
         return
 
     def calc_r(self, bound_lat, bound_mlt, aacgm_mlt, r_corr, overwrite=False):
