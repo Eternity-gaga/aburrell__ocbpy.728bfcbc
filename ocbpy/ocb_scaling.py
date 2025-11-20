@@ -835,37 +835,43 @@ class VectorData(object):
         `pole_angle` using spherical trigonometry.
 
         """
-        # When defining vector-pole angles, we will need the vector location in
-        # magnetic coordinates
-        if self.loc_coord != "magnetic":
-            raise ValueError(
-                'need magnetic coordinates to define vector-pole angles')
-
-        # Cast inputs as arrays
-        self.lt = np.asarray(self.lt)
-        self.lat = np.asarray(self.lat)
-        self.ocb_aacgm_mlt = np.asarray(self.ocb_aacgm_mlt)
-        self.ocb_aacgm_lat = np.asarray(self.ocb_aacgm_lat)
-
         # Test input
-        if np.all(np.isnan(self.lt)):
-            raise ValueError("Vector local time is undefined")
+        if np.all(np.isnan(self.lat)) or np.all(np.isnan(self.lt)):
+            raise ValueError("Vector locations required")
 
-        if np.all(np.isnan(self.lat)):
-            raise ValueError("Vector latitude is undefined")
+        if np.all(np.isnan(self.ocb_aacgm_mlt)) or np.all(np.isnan(self.ocb_aacgm_lat)):
+            raise ValueError("OCB pole location required")
 
-        if np.all(np.isnan(self.ocb_aacgm_mlt)):
-            raise ValueError("AACGM MLT of OCB pole(s) undefined")
+        # Calculate the angular distance between the data point and AACGM pole (90°)
+        # This is simply 90° - latitude since it's along the same meridian
+        dist_data_pole = np.radians(90.0 - abs(self.lat))
 
-        if np.all(np.isnan(self.ocb_aacgm_lat)):
-            raise ValueError("AACGM latitude of OCB pole(s) undefined")
+        # Calculate the angular distance between the data point and OCB pole
+        # Using haversine formula
+        dlon = np.radians(abs(self.ocb_aacgm_mlt - self.lt) * 15.0)  # Convert MLT hours to degrees
+        dlat = np.radians(abs(self.ocb_aacgm_lat - self.lat))
+        hav_dist = hav(dlat) + np.cos(np.radians(self.lat)) * np.cos(np.radians(self.ocb_aacgm_lat)) * hav(dlon)
+        dist_data_ocb = archav(hav_dist)
 
-        # Find the angle between the AACGM pole, the vector location in AACGM
-        # coordinates, and the high-latitude boundary pole
-        self.pole_angle = vectors.calc_vec_pole_angle(
-            self.lt, self.lat, self.ocb_aacgm_mlt, self.ocb_aacgm_lat)
+        # Calculate the angular distance between AACGM pole and OCB pole
+        # This is simply 90° - OCB pole latitude since it's along the same meridian
+        dist_pole_ocb = np.radians(90.0 - abs(self.ocb_aacgm_lat))
 
-        return
+        # Use spherical law of cosines to find the angle at the data point
+        # cos(C) = (cos(c) - cos(a)cos(b)) / (sin(a)sin(b))
+        # Where:
+        # a = dist_data_pole
+        # b = dist_data_ocb 
+        # c = dist_pole_ocb
+        # C = angle at data point between two great circles
+        cos_C = (np.cos(dist_pole_ocb) - np.cos(dist_data_pole) * np.cos(dist_data_ocb)) / \
+                (np.sin(dist_data_pole) * np.sin(dist_data_ocb))
+    
+        # Handle possible numerical errors where cos_C might be slightly outside [-1, 1]
+        cos_C = np.clip(cos_C, -1.0, 1.0)
+    
+        # Calculate the angle in radians and convert to degrees
+        self.pole_angle = np.degrees(np.arccos(cos_C))
 
     def update_loc_coords(self, dtimes, coord='magnetic',
                           trace_method='ALLOWTRACE'):
