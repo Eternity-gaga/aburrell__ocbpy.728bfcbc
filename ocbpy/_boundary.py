@@ -924,13 +924,6 @@ class EABoundary(OCBoundary):
                  boundary_lat=64.0, stime=None, etime=None, rfunc=None,
                  rfunc_kwargs=None):
 
-        # Process the defaults that differ for the EAB
-        if rfunc is None:
-            # Set to a function that will not alter the data
-            self._set_default_rfunc(instrument)
-            rfunc = self.rfunc
-            self.rfunc = None
-
         if(hasattr(filename, "lower") and hasattr(instrument, "lower")
            and filename.lower() == "default"):
             filename, instrument = get_default_file(stime, etime, hemisphere,
