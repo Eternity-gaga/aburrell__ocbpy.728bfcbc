@@ -560,26 +560,18 @@ def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
     """
     # Ensure the input is array-like
     vect_lt = np.asarray(vect_lt)
-    vect_lat = np.asarray(vect_lat)
-    vect_n = np.asarray(vect_n)
     vect_e = np.asarray(vect_e)
-    vect_z = np.asarray(vect_z)
     vect_quad = np.asarray(vect_quad)
     pole_lt = np.asarray(pole_lt)
     pole_lat = np.asarray(pole_lat)
-    pole_angle = np.asarray(pole_angle)
     pole_quad = np.asarray(pole_quad)
 
     # Initialize the output, ensuring it is the same shape
     out_shape = (vect_lt + vect_lat + vect_n + vect_e + vect_z + vect_quad
                  + pole_lt + pole_lat + pole_angle + pole_quad).shape
-    dest_n = np.full(shape=out_shape, fill_value=np.nan)
-    dest_e = np.full(shape=out_shape, fill_value=np.nan)
-    dest_z = np.full(shape=out_shape, fill_value=np.nan)
 
     # Determine the special case assignments
     zero_mask = (vect_n == 0.0) & (vect_e == 0.0)
-    ns_mask = (pole_angle == 0.0) | (pole_angle == 180.0)
     norm_mask = ~(zero_mask + ns_mask)
 
     # There's nothing to adjust if there is no magnitude
@@ -606,12 +598,12 @@ def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
                 dest_n[ns_mask] = vect_n[ns_mask]
 
             if len(vect_e.shape) == 0:
-                dest_e[ns_mask] = vect_e
+                pass
             else:
-                dest_e[ns_mask] = vect_e[ns_mask]
+                pass
 
             if len(vect_z.shape) == 0:
-                dest_z[ns_mask] = vect_z
+                pass
             else:
                 dest_z[ns_mask] = vect_z[ns_mask]
 
@@ -623,10 +615,8 @@ def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
         if np.any(sign_mask):
             if len(out_shape) == 0:
                 dest_n *= -1.0
-                dest_e *= -1.0
             else:
                 dest_n[sign_mask] *= -1.0
-                dest_e[sign_mask] *= -1.0
 
     # If there are still undefined vectors, assign them using the typical case
     if np.any(norm_mask):
@@ -645,14 +635,12 @@ def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
             vmag = np.sqrt(vect_n**2 + vect_e**2)
             base_naz_angle = np.degrees(np.arccos(vect_n / vmag))
         else:
-            base_naz_angle = np.full(shape=norm_mask.shape, fill_value=np.nan)
 
             if len(vect_n.shape) == 0:
                 vmag = np.sqrt(vect_n**2 + vect_e[norm_mask]**2)
-                base_naz_angle[norm_mask] = np.degrees(np.arccos(vect_n / vmag))
             else:
                 if len(vect_e.shape) == 0:
-                    vmag = np.sqrt(vect_n[norm_mask]**2 + vect_e**2)
+                    pass
                 else:
                     vmag = np.sqrt(vect_n[norm_mask]**2 + vect_e[norm_mask]**2)
                 base_naz_angle[norm_mask] = np.degrees(
@@ -671,13 +659,6 @@ def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
             vz = vect_z
         else:
             vz = vect_z[norm_mask]
-            nan_mask = np.isnan(vmag) | (
-                np.isnan(dest_naz_angle) if len(dest_naz_angle.shape) == 0
-                else np.isnan(dest_naz_angle[norm_mask]))
-            vz[nan_mask] = np.nan
-
-        # Restrict the OCB angle to result in positive sines and cosines
-        lmask = dest_naz_angle > np.pi / 2.0
         if np.any(lmask):
             if len(dest_naz_angle.shape) == 0:
                 dest_naz_angle = np.pi - dest_naz_angle
@@ -687,22 +668,13 @@ def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
         # Calculate the vector components
         if len(vmag.shape) == 0:
             if len(dest_naz_angle.shape) == 0:
-                dest_n = np.full(shape=out_shape, fill_value=(
-                    vsigns['north'] * vmag * np.cos(dest_naz_angle)))
-                dest_e = np.full(shape=out_shape, fill_value=(
-                    vsigns['east'] * vmag * np.sin(dest_naz_angle)))
                 dest_z = np.full(shape=out_shape, fill_value=vz)
             else:
                 nval = vsigns['north'][norm_mask] * vmag * np.cos(
                     dest_naz_angle)[norm_mask]
                 dest_n = np.full(shape=nval.shape, fill_value=nval)
-                dest_e = np.full(shape=nval.shape, fill_value=(
-                    vsigns['east'][norm_mask] * vmag * np.sin(
-                        dest_naz_angle)[norm_mask]))
                 dest_z = np.full(shape=nval.shape, fill_value=vz)
         else:
-            dest_n[norm_mask] = vsigns['north'][norm_mask] * vmag * np.cos(
-                dest_naz_angle)[norm_mask]
             dest_e[norm_mask] = vsigns['east'][norm_mask] * vmag * np.sin(
                 dest_naz_angle)[norm_mask]
             dest_z[norm_mask] = vz
