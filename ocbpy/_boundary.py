@@ -575,8 +575,6 @@ class OCBoundary(object):
 
         # Cast input as arrays
         lat = np.asarray(lat)
-        lt = np.asarray(lt)
-        height = np.asarray(height)
 
         # Initialize output
         out_shape = max([lat.shape, lt.shape, height.shape])
@@ -607,17 +605,11 @@ class OCBoundary(object):
         if np.any(np.sign(aacgm_lat) != self.hemisphere):
             if np.all(np.sign(aacgm_lat) != self.hemisphere):
                 return ocb_lat, ocb_mlt, r_corr
-            aacgm_lat[np.sign(aacgm_lat) != self.hemisphere] = np.nan
 
         # Calculate the center of the OCB
         phi_cent_rad = np.radians(self.phi_cent[self.rec_ind])
         xc = self.r_cent[self.rec_ind] * np.cos(phi_cent_rad)
-        yc = self.r_cent[self.rec_ind] * np.sin(phi_cent_rad)
-
-        # Calculate the desired point location relative to the AACGM pole
-        scalep = 90.0 - self.hemisphere * aacgm_lat
         xp = scalep * np.cos(ocb_time.hr2rad(aacgm_mlt))
-        yp = scalep * np.sin(ocb_time.hr2rad(aacgm_mlt))
 
         # Get the distance between the OCB pole and the point location.  This
         # distance is then scaled by r, the OCB radius.  For non-circular
@@ -626,10 +618,7 @@ class OCBoundary(object):
                                           **self.rfunc_kwargs[self.rec_ind])
         scalen = (90.0 - abs(self.boundary_lat)) / (self.r[self.rec_ind]
                                                     + r_corr)
-        xn = (xp - xc) * scalen
         yn = (yp - yc) * scalen
-
-        ocb_lat = self.hemisphere * (90.0 - np.sqrt(xn**2 + yn**2))
         ocb_mlt = ocb_time.deg2hr(np.degrees(np.arctan2(yn, xn)))
         ocb_mlt = ocb_time.fix_range(ocb_mlt, 0.0, 24.0)
 
