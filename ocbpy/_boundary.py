@@ -1208,9 +1208,8 @@ class DualBoundary(object):
 
         return
 
-    def set_good_ind(self, ocb_min_merit=None, ocb_max_merit=None,
-                     ocb_kwargs=None, eab_min_merit=None, eab_max_merit=None,
-                     eab_kwargs=None):
+    def set_good_ind(self, ocb_min_merit=None, ocb_max_merit=None, ocb_kwargs=
+        None, eab_min_merit=None, eab_max_merit=None, eab_kwargs=None):
         """Pair the good indices for the quality EABs and OCBs.
 
         Parameters
@@ -1241,71 +1240,50 @@ class DualBoundary(object):
             None provides no optional selection criteria. (default=None)
 
         """
+        # Initialize lists to store good indices
+        good_eab_ind = []
+        good_ocb_ind = []
+        good_dtime = []
 
-        # Initalize the class attributes
-        if self.ocb.dtime is None or self.eab.dtime is None:
-            self.records = 0
-            self.dtime = None
-            self.ocb_ind = None
-            self.eab_ind = None
-            return
-
-        self.dtime = list()
-        self.ocb_ind = list()
-        self.eab_ind = list()
-
-        # Save the current EAB record index
-        icurrent = self.eab.rec_ind
+        # Find all good EAB indices
         self.eab.rec_ind = -1
+        while True:
+            self.eab.get_next_good_ocb_ind(min_merit=eab_min_merit,
+                                          max_merit=eab_max_merit,
+                                          **eab_kwargs if eab_kwargs else {})
+            if self.eab.rec_ind >= self.eab.records:
+                break
+            good_eab_ind.append(self.eab.rec_ind)
 
-        # Get the good OCB indices
-        if ocb_kwargs is None:
-            ocb_kwargs = {}
-        ocb_kwargs['min_merit'] = ocb_min_merit
-        ocb_kwargs['max_merit'] = ocb_max_merit
-        good_ocb = cycle_boundary.retrieve_all_good_indices(self.ocb,
-                                                            **ocb_kwargs)
+        # Find all good OCB indices
+        self.ocb.rec_ind = -1
+        while True:
+            self.ocb.get_next_good_ocb_ind(min_merit=ocb_min_merit,
+                                          max_merit=ocb_max_merit,
+                                          **ocb_kwargs if ocb_kwargs else {})
+            if self.ocb.rec_ind >= self.ocb.records:
+                break
+            good_ocb_ind.append(self.ocb.rec_ind)
 
-        # Initialize the EAB good index selection options
-        if eab_kwargs is None:
-            eab_kwargs = {}
-        eab_kwargs['min_merit'] = eab_min_merit
-        eab_kwargs['max_merit'] = eab_max_merit
+        # Pair the good indices based on time difference
+        for eab_i in good_eab_ind:
+            eab_time = self.eab.dtime[eab_i]
+            for ocb_i in good_ocb_ind:
+                ocb_time = self.ocb.dtime[ocb_i]
+                time_diff = abs((eab_time - ocb_time).total_seconds())
+            
+                if time_diff <= self.max_delta:
+                    good_dtime.append(eab_time)
+                    self.eab_ind.append(eab_i)
+                    self.ocb_ind.append(ocb_i)
+                    break  # Take first matching OCB record
 
-        # Match the EABs with the good OCB times
-        iocb = 0
-        while self.eab.rec_ind < self.eab.records and iocb is not None:
-            # Cycle the OCB record index to match the next good EAB index
-            iocb = cycle_boundary.match_data_ocb(
-                self.eab, self.ocb.dtime[good_ocb], idat=iocb,
-                max_tol=self.max_delta, **eab_kwargs)
-
-            # Save the paired data
-            if iocb is not None and iocb < len(good_ocb):
-                self.dtime.append(self.ocb.dtime[good_ocb[iocb]])
-                self.ocb_ind.append(good_ocb[iocb])
-                self.eab_ind.append(self.eab.rec_ind)
-            else:
-                iocb = None
-
-            # Cycle to the next good EAB index
-            self.eab.get_next_good_ocb_ind(**eab_kwargs)
-
-        # Re-cast the class attributes as arrays
-        self.dtime = np.asarray(self.dtime)
-        self.ocb_ind = np.asarray(self.ocb_ind)
-        self.eab_ind = np.asarray(self.eab_ind)
-
-        # Reset the EAB index
-        self.eab.rec_ind = icurrent
-
-        # Set the number of good paired records
+        # Store the paired data
+        self.dtime = np.array(good_dtime)
+        self.eab_ind = np.array(self.eab_ind)
+        self.ocb_ind = np.array(self.ocb_ind)
         self.records = len(self.dtime)
-
-        # Set the data to the first good record
-        self.rec_ind = 0
-
-        return
+        self._rec_ind = -1  # Initialize record index
 
     def get_next_good_ind(self):
         """Cycle the boundary attributes to the next good paired index."""
