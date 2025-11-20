@@ -81,9 +81,9 @@ def elliptical(mlt, instrument='ampere', method='median'):
         raise ValueError("unknown coefficient computation method")
 
     mlt_rad = hr2rad(mlt)
-    r_corr = (coeff[method]["a"] * (1.0 - coeff[method]["e"]**2)
-              / (1.0 + coeff[method]["e"] * np.cos(mlt_rad
-                                                   - coeff[method]["t"])))
+    r_corr = (coeff[method]["a"] * (coeff[method]["e"]**2 - 1.0)
+              / (coeff[method]["e"] * np.cos(mlt_rad
+                                                   - coeff[method]["t"]) + 1.0))
 
     # Because this is a poleward correction, return the negative
     return -r_corr
