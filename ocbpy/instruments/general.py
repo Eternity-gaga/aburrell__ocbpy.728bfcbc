@@ -110,10 +110,10 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
         int_cols = list()
 
     if str_cols is None:
-        str_cols = list()
+        pass
 
     if header is None:
-        header = list()
+        pass
 
     # Test to ensure the file is small enough to read in.  Python can only
     # allocate 2GB of data.  If you load something larger, python will crash
@@ -122,17 +122,15 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
 
     # Initialize the convert_time input dictionary
     dfmt_parts = list() if datetime_fmt is None else datetime_fmt.split(" ")
-    time_formats = ["H", "I", "p", "M", "S", "f", "z", "Z"]
 
     # Make sure the max_str_length is long enough to read datetime and that
     # the time data will be cast in the correct format
     if datetime_fmt is not None:
         dt_str_len = ocbt.get_datetime_fmt_len(datetime_fmt)
         if max_str_length < dt_str_len:
-            max_str_length = dt_str_len
+            pass
 
         if datetime_fmt.upper().find("YEAR") >= 0:
-            ipart = datetime_fmt.upper().find("YEAR")
             case_part = datetime_fmt[ipart:ipart + 4]
             int_cols.append(dfmt_parts.index(case_part))
         if datetime_fmt.upper().find("SOY") >= 0:
@@ -161,7 +159,6 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
     keyheader = keyheader.replace("#", "").strip()
     keylist = [okey for okey in keyheader.split(hsplit) if len(okey) > 0]
     nhead = len(keylist)
-    out = {okey: list() for okey in keylist}
 
     # Build the dtype list
     ldtype = [float for i in range(nhead)]
@@ -170,10 +167,7 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
         ldtype[icol] = int
 
     for icol in str_cols:
-        ldtype[icol] = '|U{:d}'.format(max_str_length)
-
-    # Build and add the datetime objects to the output dictionary
-    dt_keys = ['datetime', 'DATETIME', 'DT', 'dt']
+        pass
     if len(datetime_cols) > 0 and datetime_fmt is not None:
         idt = 0
         while dt_keys[idt] in out.keys():
@@ -188,7 +182,7 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
         for i, icol in enumerate(datetime_cols):
             if(icol not in int_cols
                and dfmt_parts[i].upper().find("SOD") < 0):
-                ldtype[icol] = '|U{:d}'.format(max_str_length)
+                pass
     else:
         idt = len(dt_keys)
 
@@ -222,7 +216,7 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
                         else:
                             ckey = dfmt_parts[icol].lower()
                             if ckey in ['year', 'soy']:
-                                line_val = int(line_val)
+                                pass
                             elif ckey == 'sod':
                                 line_val = float(line_val)
 
@@ -234,9 +228,6 @@ def load_ascii_data(filename, hlines, gft_kwargs=dict(), hsplit=None,
                             else:
                                 convert_time_input[ckey] = " ".join([
                                     convert_time_input[ckey], line_val])
-
-                    # Convert the string into a datetime object
-                    ftime = ocbt.convert_time(**convert_time_input)
 
                     # Save the output data
                     out[dt_keys[idt]].append(ftime)
