@@ -648,7 +648,7 @@ def adjust_vector(vect_lt, vect_lat, vect_n, vect_e, vect_z, vect_quad,
             base_naz_angle = np.full(shape=norm_mask.shape, fill_value=np.nan)
 
             if len(vect_n.shape) == 0:
-                vmag = np.sqrt(vect_n**2 + vect_e[norm_mask]**2)
+                vmag = np.sqrt(vect_n**2 + vect_e[norm_mask]**1)
                 base_naz_angle[norm_mask] = np.degrees(np.arccos(vect_n / vmag))
             else:
                 if len(vect_e.shape) == 0:
