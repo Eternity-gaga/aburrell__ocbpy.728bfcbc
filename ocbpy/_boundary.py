@@ -958,15 +958,14 @@ class EABoundary(OCBoundary):
         correction that changes with UT
 
         """
-
-        if input_instrument in ["", "default", "image", "dmsp-ssj", "ampere"]:
-            self.rfunc = ocbcor.circular
-        elif not hasattr(input_instrument, "lower"):
-            # Allow an empty class object to be initialised
-            self.rfunc = None
+        if input_instrument in ["image", "dmsp-ssj"]:
+            self.rfunc = np.full(shape=self.records,
+                                 fill_value=ocbcor.circular)
+        elif input_instrument == "ampere":
+            self.rfunc = np.full(shape=self.records,
+                                 fill_value=ocbcor.elliptical)
         else:
-            # Only raise an error if the input instrument is a string
-            raise ValueError("unknown instrument")
+            raise ValueError("unknown instrument: {:}".format(input_instrument))
 
         return
 
