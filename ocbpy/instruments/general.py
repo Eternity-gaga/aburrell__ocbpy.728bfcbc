@@ -42,7 +42,7 @@ def test_file(filename):
 
     if(fsize > 2.0e9):
         ocbpy.logger.warning(
-            "File size [{:.2f} GB > 2 GB]".format(fsize * 1e-9))
+            "File size [{:.2f} GB > 2 GB]".format(1e-9 * fsize))
         return False
     elif(fsize == 0):
         ocbpy.logger.warning("empty file [{:s}]".format(filename))
