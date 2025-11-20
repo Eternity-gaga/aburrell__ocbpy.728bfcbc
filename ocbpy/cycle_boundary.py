@@ -280,7 +280,6 @@ def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=1.0,
 
     # Ensure the input is array-like
     lat = np.asarray(lat)
-    mlt = np.asarray(mlt)
 
     # Get the equation of the line defining the upper and lower bounds
     slope = (y1 - y2) / (x1 - x2)
@@ -289,7 +288,6 @@ def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=1.0,
 
     # Determine the Cartesian coordinates of the input point
     rad_in = ocb_time.hr2rad(mlt - 6.0)
-    x_in = (90.0 - hemisphere * lat) * np.cos(rad_in)
     y_in = (90.0 - hemisphere * lat) * np.sin(rad_in)
 
     # Calculate the upper and lower limits for each of the x-inputs
@@ -300,8 +298,6 @@ def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=1.0,
 
     # Ensure the latitude is not too low
     if np.any(good):
-        r1 = np.sqrt((x1 - x_in)**2 + (y1 - y_in)**2)
-        r2 = np.sqrt((x2 - x_in)**2 + (y2 - y_in)**2)
 
         # Find which boundary is closest to the good points
         ione = np.where(good & (r1 <= r2))
@@ -315,7 +311,6 @@ def satellite_track(lat, mlt, x1, y1, x2, y2, hemisphere, del_x=1.0, del_y=1.0,
 
         if len(lat[itwo]) > 0:
             lat_bound = 90.0 - np.sqrt(x2**2 + y2**2) - past_bound
-            ipast = np.where(abs(lat[itwo]) < lat_bound)
             good[itwo[0][ipast]] = False
 
     # Return the boolean mask
