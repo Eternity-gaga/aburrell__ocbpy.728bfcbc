@@ -73,8 +73,7 @@ def get_boundary_files(bound='ocb'):
              "wic": dt.datetime(2002, 11, 1),
              "image": dt.datetime(2002, 11, 1),
              "dmsp-ssj": dt.datetime.today().replace(hour=0, minute=0,
-                                                     second=0, microsecond=0)
-             + dt.timedelta(days=1)}
+                                                     second=0, microsecond=0) + dt.timedelta(days=1)}
 
     # List all of the files in the OCBpy boundary directory
     boundary_dir = get_boundary_directory()
