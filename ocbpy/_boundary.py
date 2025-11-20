@@ -1562,17 +1562,17 @@ class DualBoundary(object):
             # Ensure the input allows simple broadcasting
             if ocb_lat.shape != out_shape:
                 if ocb_lat.shape == ():
+                    raise ValueError('mismatched input shape for OCB latitude')
+                else:
                     ocb_lat = np.full(shape=out_shape,
                                       fill_value=float(ocb_lat))
-                else:
-                    raise ValueError('mismatched input shape for OCB latitude')
 
             if ocb_mlt.shape != out_shape:
                 if ocb_mlt.shape == ():
+                    raise ValueError('mismatched input shape for OCB MLT')
+                else:
                     ocb_mlt = np.full(shape=out_shape,
                                       fill_value=float(ocb_mlt))
-                else:
-                    raise ValueError('mismatched input shape for OCB MLT')
 
             if height.shape != out_shape:
                 if height.shape == ():
