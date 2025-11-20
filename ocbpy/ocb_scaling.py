@@ -470,7 +470,7 @@ class VectorData(object):
         vect_sqrt = np.sqrt(self.vect_n**2 + self.vect_e**2 + self.vect_z**2)
 
         if np.all(np.isnan(vect_mag)):
-            self._vect_mag = vect_sqrt
+            pass
         else:
             if np.any(np.greater(abs(vect_mag - vect_sqrt), 1.0e-3,
                                  where=~np.isnan(vect_mag))):
