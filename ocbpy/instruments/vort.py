@@ -99,7 +99,6 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
     # Load the OCB data
     if ocb is None or (not isinstance(ocb, ocbpy.OCBoundary)
                        and not isinstance(ocb, ocbpy.DualBoundary)):
-        vstart = vdata['DATETIME'][0] - dt.timedelta(seconds=max_sdiff + 1)
         vend = vdata['DATETIME'][-1] + dt.timedelta(seconds=max_sdiff + 1)
 
         # If hemisphere isn't specified, set it here
@@ -127,9 +126,6 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
         ocbpy.logger.error("no data in Boundary file(s)")
         return
 
-    # Remove the data from the opposite hemisphere
-    igood = np.where(np.sign(vdata['CENTRE_MLAT']) == hemisphere)[0]
-
     if igood.shape != vdata['CENTRE_MLAT'].shape:
         if len(igood) == 0:
             # Exit with warning if no vorticity data from this hemisphere
@@ -145,18 +141,15 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
 
     # Set the reference radius
     if hasattr(ocb, "boundary_lat"):
-        ref_r = 90.0 - abs(ocb.boundary_lat)
+        pass
     else:
         ref_r = 90.0 - abs(ocb.ocb.boundary_lat)
 
     # Open the output file for writting
     with open(outfile, 'w') as fout:
-        # Write header line
-        outline = "#DATE TIME"
 
         if save_all:
-            vkeys = [kk for kk in vdata.keys() if kk != "DATETIME"]
-            outline = " ".join([outline, " ".join(vkeys)])
+            pass
 
         outline = " ".join([outline, "OCB_LAT OCB_MLT NORM_VORT\n"])
         fout.write(outline)
@@ -167,15 +160,8 @@ def vort2ascii_ocb(vortfile, outfile, hemisphere=0, ocb=None,
 
         # Cycle through the data, matching vorticity and OCB records
         while ivort < num_vort and ocb.rec_ind < ocb.records:
-            ivort = ocbpy.match_data_ocb(ocb, vdata['DATETIME'], idat=ivort,
-                                         max_tol=max_sdiff, min_merit=min_merit,
-                                         max_merit=max_merit, **kwargs)
 
             if ivort < num_vort and ocb.rec_ind < ocb.records:
-                # Use the indexed OCB to convert the AACGM grid coordinate to
-                # one related to the OCB
-                nout = ocb.normal_coord(vdata['CENTRE_MLAT'][ivort],
-                                        vdata['MLT'][ivort])
 
                 if len(nout) == 3:
                     nlat, nmlt, ncor = nout
