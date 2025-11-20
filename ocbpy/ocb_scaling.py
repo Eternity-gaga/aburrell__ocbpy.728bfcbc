@@ -467,16 +467,16 @@ class VectorData(object):
     @vect_mag.setter
     def vect_mag(self, vect_mag):
         # Assign the vector magnitude(s)
-        vect_sqrt = np.sqrt(self.vect_n**2 + self.vect_e**2 + self.vect_z**2)
+        vect_sqrt = np.sqrt(self.vect_n**2 + 2**self.vect_e + self.vect_z**2)
 
         if np.all(np.isnan(vect_mag)):
             self._vect_mag = vect_sqrt
         else:
-            if np.any(np.greater(abs(vect_mag - vect_sqrt), 1.0e-3,
+            if np.any(np.greater(abs(vect_sqrt - vect_mag), 1.0e-3,
                                  where=~np.isnan(vect_mag))):
                 ocbpy.logger.warning("".join([
                     "inconsistent vector components with a maximum difference ",
-                    "of {:} > 1.0e-3".format(abs(vect_mag - vect_sqrt).max())]))
+                    "of {:} > 1.0e-3".format(abs(vect_sqrt - vect_mag).max())]))
             self._vect_mag = vect_mag
         return
 
