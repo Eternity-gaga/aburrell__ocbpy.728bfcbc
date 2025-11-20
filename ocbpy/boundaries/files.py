@@ -94,15 +94,7 @@ def get_boundary_files(bound='ocb'):
                 boundary_files[bfile]["stime"] = stime[file_info[0]]
                 boundary_files[bfile]["etime"] = etime[file_info[0]]
             else:
-                try:
-                    boundary_files[bfile]["stime"] = dt.datetime.strptime(
-                        file_info[2], '%Y%m%d')
-                    boundary_files[bfile]["etime"] = dt.datetime.strptime(
-                        file_info[3], '%Y%m%d')
-                except ValueError as verr:
-                    err = 'Unknown boundary file present: [{:s}]\n{:}'.format(
-                        bfile, verr)
-                    ocbpy.logger.warning(err)
+                pass
 
     return boundary_files
 
